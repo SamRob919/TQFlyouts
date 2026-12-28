@@ -17,9 +17,9 @@
     <Thickness x:Key="ComboBoxItemRevealThemeGameControllerPadding">10,10,10,12</Thickness>
 
     <!-- Temporary -->
-    <Color x:Key="SystemAltHighColor">#FF000000</Color>
-    <Color x:Key="SystemBaseLowColor">#33FFFFFF</Color>
-    <Color x:Key="SystemBaseMediumLowColor">#66FFFFFF</Color>
+    <Color x:Key="SystemAltHighColor">#FF0A0E0F</Color>
+    <Color x:Key="SystemBaseLowColor">#FF1E2B2D</Color>
+    <Color x:Key="SystemBaseMediumLowColor">#FF3A4E50</Color>
     <SolidColorBrush x:Key="SystemControlBackgroundBaseLowBrush" Color="{ui:StaticColor SystemBaseLowColor}" />
     <SolidColorBrush x:Key="SystemControlDisabledBaseMediumLowBrush" Color="{ui:StaticColor SystemBaseMediumLowColor}" />
     <SolidColorBrush x:Key="SystemControlDisabledTransparentBrush" Color="Transparent" />

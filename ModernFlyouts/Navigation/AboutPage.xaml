@@ -5,33 +5,55 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:local="clr-namespace:ModernFlyouts" xmlns:ui="http://schemas.modernwpf.com/2019"
       xmlns:controls="clr-namespace:ModernFlyouts.Controls"
-      xmlns:utils="clr-namespace:ModernFlyouts.Utilities"
-      xmlns:resx="clr-namespace:ModernFlyouts.Properties"
+      xmlns:helpers="clr-namespace:ModernFlyouts.Helpers"
       mc:Ignorable="d"
-      d:DesignHeight="450" d:DesignWidth="800">
-    <controls:ScrollViewerEx>
-        <ui:SimpleStackPanel Spacing="10" Margin="20">
-            <TextBlock FontWeight="SemiBold" Style="{DynamicResource TitleTextBlockStyle}"
-                       Text="{x:Static local:Program.AppName}" />
-            <Image Source="/Assets/Images/ModernFlyouts_128.png" HorizontalAlignment="Left" Height="128" />
-            <TextBlock TextWrapping="Wrap" Text="{x:Static resx:Strings.About_AppDescription}" />
-            <TextBlock TextWrapping="Wrap" FontWeight="Bold" FontStyle="Italic" Text="{x:Static resx:Strings.About_FileABug}" />
-            <TextBlock>
-                <Run Text="{x:Static resx:Strings.About_Version}" />
-                <Bold>
-                    <Run Text="{x:Static local:Program.AppVersion}" />
-                </Bold>
-            </TextBlock>
-            <ui:HyperlinkButton Content="{x:Static resx:Strings.About_GitHub}"
-                                NavigateUri="https://github.com/ModernFlyouts-Community/ModernFlyouts" />
-            <ui:HyperlinkButton Content="{x:Static resx:Strings.About_Contributors}"
-                                NavigateUri="https://github.com/ModernFlyouts-Community/ModernFlyouts/graphs/contributors" />
-            <ui:HyperlinkButton Content="{x:Static resx:Strings.About_Dependencies}"
-                                NavigateUri="https://github.com/ModernFlyouts-Community/ModernFlyouts/network/dependencies" />
-            <ui:HyperlinkButton Content="{x:Static resx:Strings.About_OpenNewIssue}"
-                                NavigateUri="https://github.com/ModernFlyouts-Community/ModernFlyouts/issues/new/choose" />
-            <Button Style="{DynamicResource ButtonRevealStyle}"
-                    Content="{x:Static resx:Strings.About_RateAndReview}" Click="RateAndReviewButton_Click" />
-        </ui:SimpleStackPanel>
+      d:DesignHeight="450" d:DesignWidth="800" DataContext="{x:Static local:FlyoutHandler.Instance}">
+    <controls:ScrollViewerEx VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20,10">
+            <Border BorderBrush="#1E2B2D" BorderThickness="1" CornerRadius="16" Padding="20" Margin="0,0,0,10">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.6">
+                        <GradientStop Color="#111819" Offset="0" />
+                        <GradientStop Color="#111F1F" Offset="0.5" />
+                        <GradientStop Color="#0F5F59" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <DockPanel>
+                    <Image DockPanel.Dock="Left" Source="/Assets/Images/ModernFlyouts_256.png" Width="72" Height="72" Margin="0,0,18,0"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{x:Static local:Program.AppName}" FontSize="24" FontWeight="SemiBold" Foreground="#EEF5F4" />
+                        <TextBlock Margin="0,2,0,0" FontSize="14" Foreground="#2DD4BF">
+                            <Run Text="Version" />
+                            <Run Text="{x:Static local:Program.AppVersion}" />
+                        </TextBlock>
+                        <TextBlock Margin="0,2,0,0" FontSize="14" TextWrapping="Wrap" Text="By TQ Marketing" Foreground="#93A8A7" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <TextBlock TextWrapping="Wrap" Margin="2,4,2,14" Foreground="#93A8A7"
+                       Text="Volume, music, brightness, microphone and battery pop-ups for Windows, made to match the TQ Marketing team app." />
+
+            <GroupBox Header="Updates">
+                <DockPanel DataContext="{x:Static helpers:UpdateService.Instance}">
+                        <Button Content="{Binding ButtonText}" IsEnabled="{Binding IsIdle}" Click="Update_Click" Margin="16,0,0,0"
+                                DockPanel.Dock="Right" VerticalAlignment="Center" Style="{DynamicResource AccentButtonStyle}" />
+                        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </DockPanel>
+            </GroupBox>
+
+            <GroupBox Header="More">
+                <ui:HyperlinkButton Content="TQ Marketing website" NavigateUri="https://tq-marketing.co.uk" />
+            </GroupBox>
+
+            <GroupBox>
+                <Expander Header="Licences">
+                    <TextBlock x:Name="LicenceText" Margin="0,12,0,0" FontSize="12" TextWrapping="Wrap" Foreground="#93A8A7" />
+                </Expander>
+            </GroupBox>
+
+            <TextBlock FontSize="12" Margin="2,2,2,12" Foreground="#93A8A7" Text="© 2026 TQ Marketing" />
+        </StackPanel>
     </controls:ScrollViewerEx>
 </Page>

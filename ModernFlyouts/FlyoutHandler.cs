@@ -177,6 +177,9 @@ namespace ModernFlyouts
 
             getStartupStatus();
 
+            UpdateService.Instance.UpdateFound += (_, _) => UI.TrayIconManager.ShowUpdateMessage();
+            UpdateService.Instance.Initialize();
+
             #endregion
 
             #region Initiate Helpers
@@ -203,6 +206,7 @@ namespace ModernFlyouts
             #endregion
 
             ShortcutHelper.Initialize(this);
+            MeetingMode.Instance.Initialize();
 
             HasInitialized = true;
             Initialized?.Invoke(this, EventArgs.Empty);
@@ -405,7 +409,8 @@ namespace ModernFlyouts
 
             // Don't pop up over full-screen games, videos or presentations
             // (the mic flyout still shows, so you always know if you're muted).
-            if (helper != MicFlyoutHelper && ExtrasSettings.Instance.HideInFullScreen && FullScreenHelper.IsFullScreenActive())
+            bool hideForMeeting = MeetingMode.Instance.IsOn && ExtrasSettings.Instance.HideFlyoutsInMeetings;
+            if (helper != MicFlyoutHelper && (hideForMeeting || (ExtrasSettings.Instance.HideInFullScreen && FullScreenHelper.IsFullScreenActive())))
             {
                 if (helper.AlwaysHandleDefaultFlyout)
                 {
@@ -432,7 +437,9 @@ namespace ModernFlyouts
         private bool Handled()
         {
             // While full-screen, keep Windows' own volume pop-up hidden too
-            if (AudioFlyoutHelper != null && AudioFlyoutHelper.IsEnabled && ExtrasSettings.Instance.HideInFullScreen && FullScreenHelper.IsFullScreenActive())
+            if (AudioFlyoutHelper != null && AudioFlyoutHelper.IsEnabled
+                && ((MeetingMode.Instance.IsOn && ExtrasSettings.Instance.HideFlyoutsInMeetings)
+                    || (ExtrasSettings.Instance.HideInFullScreen && FullScreenHelper.IsFullScreenActive())))
             {
                 return true;
             }

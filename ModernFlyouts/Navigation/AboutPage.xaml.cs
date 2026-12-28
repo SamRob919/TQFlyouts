@@ -1,4 +1,6 @@
-﻿using System.Diagnostics;
+﻿using ModernFlyouts.Helpers;
+using System.IO;
+using System.Windows;
 using System.Windows.Controls;
 
 namespace ModernFlyouts.Navigation
@@ -8,16 +10,18 @@ namespace ModernFlyouts.Navigation
         public AboutPage()
         {
             InitializeComponent();
+
+            var file = Application.GetResourceStream(PackUriHelper.GetAbsoluteUri("Assets/Licences.txt"));
+            if (file != null)
+            {
+                using var reader = new StreamReader(file.Stream);
+                LicenceText.Text = reader.ReadToEnd();
+            }
         }
 
-        private void RateAndReviewButton_Click(object sender, System.Windows.RoutedEventArgs e)
+        private async void Update_Click(object sender, RoutedEventArgs e)
         {
-            var psi = new ProcessStartInfo()
-            {
-                FileName = "ms-windows-store://review/?ProductId=9mt60qv066rp",
-                UseShellExecute = true
-            };
-            Process.Start(psi);
+            await UpdateService.Instance.RunAsync();
         }
     }
 }

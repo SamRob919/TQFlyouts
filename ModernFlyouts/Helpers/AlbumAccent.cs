@@ -1,5 +1,4 @@
-﻿using ModernWpf;
-using System;
+﻿using System;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -7,7 +6,7 @@ namespace ModernFlyouts.Helpers
 {
     /// <summary>
     /// Tints the app's accent colour (sliders, play button) to match the current album art.
-    /// Falls back to the Windows accent colour for grey/black-and-white art or when nothing is playing.
+    /// Falls back to the TQ turquoise for grey/black-and-white art or when nothing is playing.
     /// </summary>
     internal static class AlbumAccent
     {
@@ -22,7 +21,7 @@ namespace ModernFlyouts.Helpers
             lastSource = source;
 
             Color? color = source is BitmapSource bitmap ? Extract(bitmap) : null;
-            try { ThemeManager.Current.AccentColor = color; } catch { }
+            TqBrand.SetAccent(color);
         }
 
         public static void OnSettingChanged()
@@ -35,7 +34,7 @@ namespace ModernFlyouts.Helpers
             else
             {
                 lastSource = null;
-                try { ThemeManager.Current.AccentColor = null; } catch { }
+                TqBrand.SetAccent(null);
             }
         }
 
@@ -43,7 +42,7 @@ namespace ModernFlyouts.Helpers
         {
             requestedSource = null;
             lastSource = null;
-            try { ThemeManager.Current.AccentColor = null; } catch { }
+            TqBrand.SetAccent(null);
         }
 
         private static Color? Extract(BitmapSource source)

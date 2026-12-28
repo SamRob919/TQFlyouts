@@ -1,10 +1,11 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Windows.Input;
 
 namespace ModernFlyouts.Helpers
 {
     /// <summary>
     /// Ctrl + Alt + M shows the volume and media flyout without changing the volume.
+    /// Ctrl + Alt + L turns Meeting mode on or off.
     /// </summary>
     internal static class ShortcutHelper
     {
@@ -21,6 +22,12 @@ namespace ModernFlyouts.Helpers
         {
             handler.KeyboardHook.KeyDown += (key, virtualKey) =>
             {
+                if (key == Key.L && IsDown(VK_CONTROL) && IsDown(VK_MENU) && !IsDown(VK_SHIFT))
+                {
+                    MeetingMode.Instance.Toggle();
+                    return;
+                }
+
                 if (!ExtrasSettings.Instance.Shortcut) return;
 
                 if (key == Key.M && IsDown(VK_CONTROL) && IsDown(VK_MENU) && !IsDown(VK_SHIFT))

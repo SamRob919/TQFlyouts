@@ -337,6 +337,9 @@ namespace ModernFlyouts.UI
             lightResources = themeResources.ThemeDictionaries["Light"];
             darkResources = themeResources.ThemeDictionaries["Dark"];
 
+            TqBrand.Apply();
+            UpdateAppTheme();
+
             FlyoutBackgroundOpacity = AppDataHelper.FlyoutBackgroundOpacity;
 
             TrayIconManager.SetupTrayIcon();
@@ -383,18 +386,13 @@ namespace ModernFlyouts.UI
 
         private void UpdateAppTheme()
         {
-            ThemeManager.Current.ApplicationTheme = appTheme switch
-            {
-                ElementTheme.Default => null,
-                ElementTheme.Light => ApplicationTheme.Light,
-                ElementTheme.Dark => ApplicationTheme.Dark,
-                _ => null,
-            };
+            // TQ branding is always dark, like the team app
+            ThemeManager.Current.ApplicationTheme = ApplicationTheme.Dark;
         }
 
         private void UpdateTheme()
         {
-            ActualFlyoutTheme = flyoutTheme == ElementTheme.Default ? currentSystemTheme : flyoutTheme;
+            ActualFlyoutTheme = ElementTheme.Dark;
 
             if (!_isThemeUpdated)
             {
@@ -420,7 +418,7 @@ namespace ModernFlyouts.UI
         {
             if (!_isThemeUpdated) return;
 
-            TrayIconManager.UpdateTrayIconInternal(currentSystemTheme, useColoredTrayIcon);
+            TrayIconManager.UpdateTrayIconInternal(ElementTheme.Dark, true);
         }
 
         private void OnMaxVerticalSessionControlsCount()

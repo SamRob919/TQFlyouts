@@ -1,8 +1,8 @@
-﻿# Builds ModernFlyouts from this folder and installs it for the current user.
+﻿# Builds TQ Flyouts from this folder and installs it for the current user.
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-Write-Host "`n=== ModernFlyouts - build & install ===`n" -ForegroundColor Green
+Write-Host "`n=== TQ Flyouts - build & install ===`n" -ForegroundColor Green
 
 # 1. Make sure the .NET 9 (or newer) SDK is installed
 function Test-DotNetSdk {
@@ -29,12 +29,14 @@ dotnet publish .\ModernFlyouts\ModernFlyouts.csproj -c Release -r "win-$arch" -p
     -o $installDir
 if ($LASTEXITCODE -ne 0) { throw "Build failed - copy the red error text above and send it to Claude." }
 
-# 3. Start Menu shortcut
+# 3. Start Menu shortcut (and tidy away the one with the old name)
+$old = Join-Path ([Environment]::GetFolderPath('Programs')) 'ModernFlyouts.lnk'
+if (Test-Path $old) { Remove-Item $old }
 $exe = Join-Path $installDir 'ModernFlyouts.exe'
-$lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'ModernFlyouts.lnk'
+$lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'TQ Flyouts.lnk'
 $sh = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
 $sh.TargetPath = $exe; $sh.WorkingDirectory = $installDir; $sh.Save()
 
 Write-Host "`nDone! Installed to $installDir" -ForegroundColor Green
-Write-Host "Starting ModernFlyouts. Turn on 'Run at startup' in its settings if you want it every boot.`n"
+Write-Host "Starting TQ Flyouts. Turn on 'Run at startup' in its settings if you want it every boot.`n"
 Start-Process $exe
