@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Win32;
 using ModernFlyouts.Core.Media.Control;
+using ModernFlyouts.Core.Utilities;
 using NAudio.CoreAudioApi;
 using System;
 using System.Collections.Generic;
@@ -38,8 +39,9 @@ namespace ModernFlyouts.Helpers
         private string previousOutputId;
         private bool autoStarted;
         private bool waitForMicRelease; // you turned it off during a call: don't switch straight back on
-        private int quietTicks;
-        private DispatcherTimer timer;
+        private RegistryWatcher micWatcher;
+        private DispatcherTimer quietTimer;   // runs only when a call seems to have ended
+        private DispatcherTimer meetingTimer; // runs only during Meeting mode
         private LiveLightWindow light;
         private int batteryWarnedAt = 101; // lowest level we've already warned about this meeting
 
@@ -56,9 +58,40 @@ namespace ModernFlyouts.Helpers
 
         public void Initialize()
         {
-            timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
-            timer.Tick += (_, _) => CheckCalls();
-            timer.Start();
+            var dispatcher = Dispatcher.CurrentDispatcher;
+            void Later(Action action) => dispatcher.BeginInvoke(DispatcherPriority.Background, action);
+
+            // Wait 6 seconds of no call before ending, so a brief mic drop doesn't end it
+            quietTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(6) };
+            quietTimer.Tick += (_, _) =>
+            {
+                quietTimer.Stop();
+                if (isOn && autoStarted && !CallAppUsingMic()) TurnOff(false);
+            };
+
+            meetingTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(30) };
+            meetingTimer.Tick += (_, _) => { CheckBattery(); CheckCalls(); };
+
+            SystemEvents.PowerModeChanged += (_, _) => Later(CheckBattery);
+            ExtrasSettings.Instance.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ExtrasSettings.MeetingAuto)) Later(CheckCalls);
+            };
+
+            // Windows notes in the registry which apps are using the microphone, and tells us when that changes
+            micWatcher = new RegistryWatcher(Registry.CurrentUser, MicStore);
+            micWatcher.Changed += (_, _) => Later(CheckCalls);
+            if (!micWatcher.Start())
+            {
+                var fallback = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(10) };
+                fallback.Tick += (_, _) =>
+                {
+                    if (micWatcher.Start()) fallback.Stop();
+                    CheckCalls();
+                };
+                fallback.Start();
+            }
+            Later(CheckCalls);
         }
 
         public void Toggle() => IsOn = !IsOn;
@@ -69,6 +102,7 @@ namespace ModernFlyouts.Helpers
         {
             if (isOn) return;
             isOn = true;
+            meetingTimer?.Start();
             autoStarted = automatic;
             OnPropertyChanged(nameof(IsOn));
 
@@ -148,6 +182,8 @@ namespace ModernFlyouts.Helpers
         {
             if (!isOn) return;
             isOn = false;
+            meetingTimer?.Stop();
+            quietTimer?.Stop();
             if (byHand && autoStarted) waitForMicRelease = true;
             autoStarted = false;
             OnPropertyChanged(nameof(IsOn));
@@ -308,8 +344,6 @@ namespace ModernFlyouts.Helpers
 
         private void CheckCalls()
         {
-            CheckBattery();
-
             bool inCall = CallAppUsingMic();
 
             if (!inCall)
@@ -319,30 +353,20 @@ namespace ModernFlyouts.Helpers
 
             if (inCall && !isOn && !waitForMicRelease && ExtrasSettings.Instance.MeetingAuto)
             {
-                quietTicks = 0;
                 TurnOn(true);
             }
-            else if (!inCall && isOn && autoStarted)
-            {
-                // Wait about 6 seconds of no call before ending, so a brief mic drop doesn't end it
-                if (++quietTicks >= 3)
-                {
-                    quietTicks = 0;
-                    TurnOff(false);
-                }
-            }
-            else
-            {
-                quietTicks = 0;
-            }
+
+            if (!inCall && isOn && autoStarted) quietTimer.Start(); // no effect if it's already counting
+            else quietTimer.Stop();
         }
+
+        private const string MicStore = @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone";
 
         private static bool CallAppUsingMic()
         {
             try
             {
-                const string root = @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone";
-                using var store = Registry.CurrentUser.OpenSubKey(root);
+                using var store = Registry.CurrentUser.OpenSubKey(MicStore);
                 if (store == null) return false;
 
                 foreach (var name in store.GetSubKeyNames())

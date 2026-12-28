@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
@@ -113,7 +114,9 @@ namespace ModernFlyouts.Helpers
             string fresh = ExePath + ".new", old = ExePath + ".old";
             try
             {
-                await DownloadAsync(BaseUrl + fileName, fresh);
+                // The zipped copy is a smaller download. The check below is on the unzipped app either way.
+                try { await DownloadAsync(BaseUrl + fileName + ".gz", fresh, true); }
+                catch (HttpRequestException) { await DownloadAsync(BaseUrl + fileName, fresh, false); }
 
                 Status = "Checking the download...";
                 string actual = await Task.Run(() =>
@@ -149,14 +152,16 @@ namespace ModernFlyouts.Helpers
             }
         }
 
-        private async Task DownloadAsync(string url, string path)
+        private async Task DownloadAsync(string url, string path, bool zipped)
         {
             using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
             response.EnsureSuccessStatusCode();
             long total = response.Content.Headers.ContentLength ?? 0, done = 0;
             int shown = -1;
             using var from = await response.Content.ReadAsStreamAsync();
-            using var to = File.Create(path);
+            string part = zipped ? path + ".gz" : path;
+            using var to = new FileStream(part, FileMode.Create, FileAccess.ReadWrite, FileShare.None, 4096,
+                zipped ? FileOptions.DeleteOnClose : FileOptions.None);
             var buffer = new byte[128 * 1024];
             int n;
             while ((n = await from.ReadAsync(buffer)) > 0)
@@ -165,6 +170,14 @@ namespace ModernFlyouts.Helpers
                 done += n;
                 int percent = total > 0 ? (int)(done * 100 / total) : 0;
                 if (percent != shown) Status = "Downloading version " + newVersion + "... " + (shown = percent) + "%";
+            }
+
+            if (zipped)
+            {
+                to.Position = 0;
+                using var unzip = new GZipStream(to, CompressionMode.Decompress);
+                using var app = File.Create(path);
+                await unzip.CopyToAsync(app);
             }
         }
     }

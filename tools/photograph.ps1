@@ -58,6 +58,17 @@ Write-Host "LINK brightness: $($link::Ask(1))"   # 0 here: the build machine has
 $on = $link::Ask(2); Photo 'TQ Flyouts - Meeting mode'
 $off = $link::Ask(2); Start-Sleep 1
 Write-Host "LINK meeting: $on then $off"
+# Pretend Zoom starts, then stops, using the microphone: Meeting mode should follow by itself
+$mic = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\NonPackaged'
+$key = "$mic\C:#Test#Zoom.exe"
+New-Item $key -Force | Out-Null
+Set-ItemProperty $key LastUsedTimeStart 1 -Type QWord; Set-ItemProperty $key LastUsedTimeStop 0 -Type QWord
+Start-Sleep 12; $call = $link::Ask(3)
+Set-ItemProperty $key LastUsedTimeStop 2 -Type QWord
+Start-Sleep 3; $still = $link::Ask(3); Start-Sleep 6; $ended = $link::Ask(3)
+Remove-Item $key
+Write-Host "CALL during: $call, 3 seconds after: $still, 9 seconds after: $ended"
+if ($call -ne 2 -or $still -ne 2 -or $ended -ne 1) { throw 'Meeting mode did not follow the call' }
 if ($on -ne 2 -or $off -ne 1) { throw 'The EdgeSwipe link did not answer correctly' }
 if ($p.HasExited) { throw 'TQ Flyouts closed by itself' }
 Stop-Process -Id $p.Id -Force

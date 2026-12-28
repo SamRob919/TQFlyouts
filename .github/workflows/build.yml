@@ -3,7 +3,7 @@ name: Build and release
 # Every change is built and photographed. Changes to main are also published, and the app updates itself from there.
 on:
   push:
-    branches: [main]
+    branches: [main, lighter]
   workflow_dispatch:
 
 permissions:
@@ -46,6 +46,16 @@ jobs:
           Get-Content release/versions.txt
           Get-ChildItem release | Format-Table Name, Length
           "title=TQ Flyouts $f" >> $env:GITHUB_OUTPUT
+
+      - name: Measure
+        if: github.ref == 'refs/heads/lighter'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/samrob919/tqflyouts/releases/download/build-8/TQ-Flyouts.exe -OutFile old.exe
+          dotnet publish ModernFlyouts/ModernFlyouts.csproj -c Release -r win-x64 -p:Platform=x64 --self-contained true -p:PublishReadyToRun=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=false -o build/plain
+          ./tools/measure.ps1 "$pwd\old.exe" 'old'
+          ./tools/measure.ps1 "$pwd\release\TQ-Flyouts.exe" 'new, squashed'
+          ./tools/measure.ps1 "$pwd\build\plain\ModernFlyouts.exe" 'new, not squashed'
 
       - name: Open the app and photograph it
         shell: powershell

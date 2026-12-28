@@ -102,10 +102,16 @@ namespace ModernFlyouts
         protected override void OnClosing(CancelEventArgs e)
         {
             AppDataHelper.SettingsWindowPlacement = WindowPlacementHelper.GetPlacement(new WindowInteropHelper(this).Handle);
-            e.Cancel = true;
-            Hide();
-
             base.OnClosing(e);
+        }
+
+        // Let the whole window go when it's closed. It is made again next time it's opened.
+        protected override void OnClosed(EventArgs e)
+        {
+            base.OnClosed(e);
+            ContentFrame.Content = null;
+            FlyoutHandler.Instance.SettingsWindow = null;
+            MemoryHelper.TidySoon();
         }
     }
 }
