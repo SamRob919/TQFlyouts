@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using ModernFlyouts.Controls;
 using ModernFlyouts.Helpers;
 using System;
@@ -22,10 +23,16 @@ namespace ModernFlyouts
             batteryControl = new LockKeysControl();
             PrimaryContent = batteryControl;
 
-            timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
-            timer.Tick += (_, _) => Check();
+            // Windows says when the power changes. Look once more just after, in case the reading was a moment behind.
+            timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1.5) };
+            timer.Tick += (_, _) => { timer.Stop(); Check(); };
+            SystemEvents.PowerModeChanged += (_, _) => timer.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                Check();
+                timer.Stop();
+                timer.Start();
+            }));
             Check();
-            timer.Start();
         }
 
         private void Check()

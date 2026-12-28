@@ -18,6 +18,7 @@ namespace ModernFlyouts.Helpers
         private const string MessageName = "TQFlyouts.Link";
         private const int ShowBrightness = 1; // answers 1 if this app is showing it, 0 if EdgeSwipe should
         private const int ToggleMeeting = 2;  // answers 2 if Meeting mode is now on, 1 if it is now off
+        private const int IsMeeting = 3;      // the same answers, without changing it
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern int RegisterWindowMessage(string name);
@@ -61,6 +62,9 @@ namespace ModernFlyouts.Helpers
                     bool on = !MeetingMode.Instance.IsOn;
                     Later(() => MeetingMode.Instance.IsOn = on);
                     return new IntPtr(on ? 2 : 1);
+
+                case IsMeeting:
+                    return new IntPtr(MeetingMode.Instance.IsOn ? 2 : 1);
 
                 default:
                     return IntPtr.Zero;

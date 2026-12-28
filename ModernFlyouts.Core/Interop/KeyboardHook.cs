@@ -49,14 +49,14 @@ namespace ModernFlyouts.Core.Interop
             {
                 if (wParam == (IntPtr)WM_KEYDOWN || wParam == (IntPtr)WM_SYSKEYDOWN)
                 {
-                    var vkcode = (int)((KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT))).vkCode;
+                    var vkcode = Marshal.ReadInt32(lParam) /* vkCode comes first */;
                     var key = KeyInterop.KeyFromVirtualKey(vkcode);
                     CurrentKey = key;
                     KeyDown?.Invoke(key, vkcode);
                 }
                 if (wParam == (IntPtr)WM_KEYUP || wParam == (IntPtr)WM_SYSKEYUP)
                 {
-                    var vkcode = (int)((KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT))).vkCode;
+                    var vkcode = Marshal.ReadInt32(lParam) /* vkCode comes first */;
                     var key = KeyInterop.KeyFromVirtualKey(vkcode);
                     CurrentKey = null;
                     KeyUp?.Invoke(key, vkcode);

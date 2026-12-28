@@ -1,52 +1,40 @@
-﻿using System;
-using System.Diagnostics;
-using System.Management;
+using Microsoft.Win32;
+using System;
 
 namespace ModernFlyouts.Core.Utilities
 {
     public class AirplaneModeWatcher
     {
-        private readonly ManagementEventWatcher watcher;
+        private const string KeyPath = @"SYSTEM\CurrentControlSet\Control\RadioManagement\SystemRadioState";
+
+        private readonly RegistryWatcher watcher = new(Registry.LocalMachine, KeyPath);
+        private bool last;
 
         public event EventHandler<AirplaneModeChangedEventArgs> Changed;
 
         public AirplaneModeWatcher()
         {
-            try
+            watcher.Changed += (_, _) =>
             {
-                WqlEventQuery query = new(
-                     "SELECT * FROM RegistryValueChangeEvent WHERE " +
-                     "Hive = 'HKEY_LOCAL_MACHINE'" +
-                     @"AND KeyPath = 'SYSTEM\\CurrentControlSet\\Control\\RadioManagement\\SystemRadioState' AND ValueName=''");
-
-                watcher = new ManagementEventWatcher(query);
-                watcher.EventArrived += new EventArrivedEventHandler(HandleEvent);
-            }
-            catch (ManagementException managementException)
-            {
-                Debug.WriteLine($"{nameof(AirplaneModeWatcher)}: " + managementException.Message);
-            }
+                bool now = GetIsAirplaneModeEnabled();
+                if (now == last) return;
+                last = now;
+                Changed?.Invoke(this, new AirplaneModeChangedEventArgs(now));
+            };
         }
 
         public void Start()
         {
+            last = GetIsAirplaneModeEnabled();
             watcher.Start();
         }
 
-        public void Stop()
-        {
-            watcher.Stop();
-        }
+        public void Stop() => watcher.Stop();
 
         public static bool GetIsAirplaneModeEnabled()
         {
-            var regkey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\RadioManagement\SystemRadioState", false);
-            return (int)regkey?.GetValue("", 1) == 1;
-        }
-
-        private void HandleEvent(object sender, EventArrivedEventArgs e)
-        {
-            Changed?.Invoke(this, new AirplaneModeChangedEventArgs(GetIsAirplaneModeEnabled()));
+            using var key = Registry.LocalMachine.OpenSubKey(KeyPath, false);
+            return key?.GetValue("") is int state && state == 1;
         }
     }
 

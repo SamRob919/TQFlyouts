@@ -215,6 +215,7 @@ namespace ModernFlyouts
             DisplayManager.Instance.DisplayUpdated += Instance_DisplayUpdated;
             airplaneModeWatcher.Changed += AirplaneModeWatcher_Changed;
             airplaneModeWatcher.Start();
+            MemoryHelper.TidySoon();
         }
 
         private void AirplaneModeWatcher_Changed(object sender, AirplaneModeChangedEventArgs e)

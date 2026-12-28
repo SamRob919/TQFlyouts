@@ -29,7 +29,7 @@ jobs:
         run: |
           dotnet publish ModernFlyouts/ModernFlyouts.csproj -c Release -r win-x64 -p:Platform=x64 --self-contained true `
             -p:PublishReadyToRun=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
-            -p:EnableCompressionInSingleFile=true -o build/flyouts
+            -p:EnableCompressionInSingleFile=false -o build/flyouts
           if ($LASTEXITCODE) { exit 1 }
 
       - name: Collect the files
@@ -37,7 +37,12 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory release -Force | Out-Null
+          # Not squashed: that made it use about five times the memory and open slower (see tools/measure.ps1).
+          # The .gz is what the app itself downloads to update.
           Copy-Item build/flyouts/ModernFlyouts.exe release/TQ-Flyouts.exe
+          $in = [IO.File]::OpenRead("$pwd/release/TQ-Flyouts.exe")
+          $gz = [IO.Compression.GZipStream]::new([IO.File]::Create("$pwd/release/TQ-Flyouts.exe.gz"), [IO.Compression.CompressionLevel]::SmallestSize)
+          $in.CopyTo($gz); $gz.Dispose(); $in.Dispose()
           Copy-Item LICENSE, NOTICE.md release/
           $f = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
           if (-not $f) { throw 'Version number not found' }
