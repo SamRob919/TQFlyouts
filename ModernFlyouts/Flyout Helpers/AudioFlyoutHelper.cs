@@ -290,6 +290,8 @@ namespace ModernFlyouts
             e.Handled = true;
         }
 
+        internal List<MediaSession> GetMediaSessions() => mediaSessionManagers.SelectMany(m => m.MediaSessions).ToList();
+
         #region Output devices
 
         private MMDevice appVolumeDevice;

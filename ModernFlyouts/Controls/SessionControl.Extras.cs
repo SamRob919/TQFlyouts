@@ -127,6 +127,13 @@ namespace ModernFlyouts.Controls
             Back10Button.Visibility = showSkips ? Visibility.Visible : Visibility.Collapsed;
             Forward10Button.Visibility = showSkips ? Visibility.Visible : Visibility.Collapsed;
 
+            // Make room for the extra buttons: tighter spacing, and shift the row clear of the "..." button
+            PlayPauseButton.Margin = showSkips ? new Thickness(12, 0, 12, 0) : new Thickness(26, 0, 26, 0);
+            if (PreviousButton.Parent is FrameworkElement controlsRow)
+            {
+                controlsRow.Margin = showSkips ? new Thickness(48, 0, 0, 0) : new Thickness(0);
+            }
+
             // Spotify: Like button + Up next (needs Spotify connected in settings)
             if (!IsSpotify(session) || !SpotifyConnector.Instance.IsConnected)
             {

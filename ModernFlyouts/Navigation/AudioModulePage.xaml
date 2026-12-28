@@ -72,6 +72,24 @@
                         <ui:ToggleSwitch Header="Ctrl + Alt + M shows the flyout"
                                          IsOn="{Binding Shortcut}" OnContent="On" OffContent="Off" />
 
+                        <!-- Meeting mode -->
+                        <ui:SimpleStackPanel Spacing="8" Margin="0,16,0,0"
+                                             DataContext="{x:Static helpers:ExtrasSettings.Instance}">
+                            <TextBlock Text="Meeting mode" Style="{DynamicResource SubtitleTextBlockStyle}" />
+                            <TextBlock TextWrapping="Wrap" Opacity="0.8" MaxWidth="560" HorizontalAlignment="Left"
+                                       Text="Pauses your music, unmutes your mic, can switch to your headset, and shows a Live light at the top of the screen. Everything goes back afterwards. Turn it on from the tray icon or with Ctrl + Alt + L. Windows doesn't let apps turn on Do not disturb, so press Win + N to do that yourself." />
+                            <ui:ToggleSwitch Header="Turn on by itself when Zoom, Teams, WhatsApp, Meet or similar uses the microphone"
+                                             IsOn="{Binding MeetingAuto}" OnContent="On" OffContent="Off" />
+                            <ui:ToggleSwitch Header="Hide volume, battery and media pop-ups during meetings (the mic pop-up still shows, but not on screen shares)"
+                                             IsOn="{Binding HideFlyoutsInMeetings}" OnContent="On" OffContent="Off" />
+                            <ui:ToggleSwitch Header="Warn me on the Live light if my battery drops below 20% during a call"
+                                             IsOn="{Binding MeetingBatteryWarning}" OnContent="On" OffContent="Off" />
+                            <TextBlock Text="Switch to this audio device during meetings" />
+                            <ComboBox x:Name="MeetingDeviceBox" x:FieldModifier="private" MinWidth="300" HorizontalAlignment="Left"
+                                      DisplayMemberPath="Name" SelectedValuePath="Id"
+                                      SelectedValue="{Binding MeetingOutputDeviceId}" />
+                        </ui:SimpleStackPanel>
+
                         <!-- Spotify connection (Like button + Up next) -->
                         <ui:SimpleStackPanel Spacing="8" Margin="0,16,0,0"
                                              DataContext="{x:Static helpers:SpotifyConnector.Instance}">

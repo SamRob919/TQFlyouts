@@ -20,8 +20,39 @@
                         </ResourceDictionary>
 
                         <ResourceDictionary x:Key="Dark" ui:ThemeDictionary.Key="Dark" local:ToolkitThemeDictionary.Key="Dark">
-                            <SolidColorBrush x:Key="FlyoutBackground" Color="#2B2B2B" />
-                            <SolidColorBrush x:Key="MFFlyoutBorderBrush" Color="#1FFFFFFF" />
+                            <!-- TQ Marketing colours, matching the team app (teamhub) -->
+                            <ResourceDictionary.MergedDictionaries>
+                                <ui:ColorPaletteResources TargetTheme="Dark"
+                                    AltHigh="#FF0A0E0F" BaseHigh="#FFEEF5F4" BaseMediumHigh="#FFC8D6D5" BaseMedium="#FF93A8A7"
+                                    BaseMediumLow="#FF3A4E50" BaseLow="#FF1E2B2D"
+                                    ChromeLow="#FF111819" ChromeMediumLow="#FF111819" ChromeMedium="#FF111819" ChromeHigh="#FF2A3B3D"
+                                    ChromeGray="#FF3A4E50" ChromeAltLow="#FFEEF5F4"
+                                    ListLow="#FF162022" ListMedium="#FF1C292B" />
+                            </ResourceDictionary.MergedDictionaries>
+                            <SolidColorBrush x:Key="FlyoutBackground" Color="#111819" />
+                            <SolidColorBrush x:Key="MFFlyoutBorderBrush" Color="#1E2B2D" />
+                            <SolidColorBrush x:Key="TqAccentBrush" Color="#2DD4BF" />
+                            <SolidColorBrush x:Key="TqAccentInkBrush" Color="#032421" />
+                            <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#0A0E0F" />
+                            <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#0A0E0F" />
+                            <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="#0A0E0F" />
+                            <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="#0A0E0F" />
+                            <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#111819" />
+                            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#0F2D2A" />
+                            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="#0F2D2A" />
+                            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPressed" Color="#0F2D2A" />
+                            <SolidColorBrush x:Key="NavigationViewItemForegroundSelected" Color="#2DD4BF" />
+                            <SolidColorBrush x:Key="NavigationViewItemForegroundSelectedPointerOver" Color="#2DD4BF" />
+                            <SolidColorBrush x:Key="NavigationViewItemForegroundSelectedPressed" Color="#2DD4BF" />
+                            <SolidColorBrush x:Key="AccentButtonForeground" Color="#032421" />
+                            <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#032421" />
+                            <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#032421" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#032421" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#032421" />
+                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#032421" />
+                            <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#032421" />
+                            <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#032421" />
+                            <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#032421" />
                         </ResourceDictionary>
 
                         <ResourceDictionary x:Key="HighContrast" ui:ThemeDictionary.Key="HighContrast" local:ToolkitThemeDictionary.Key="HighContrast">
@@ -54,9 +85,34 @@
             <converters:TimeSpanToNumberConverter x:Key="TimeSpanToNumberConverter" />
             <converters:TimeSpanToStringConverter x:Key="TimeSpanToStringConverter" />
             
-            <CornerRadius x:Key="FlyoutCornerRadius">8</CornerRadius>
+            <CornerRadius x:Key="FlyoutCornerRadius">12</CornerRadius>
+            <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+            <FontFamily x:Key="ContentControlThemeFontFamily">pack://application:,,,/Assets/Fonts/#DM Sans, Segoe UI Variable Text, Segoe UI</FontFamily>
             <x:Static x:Key="FlyoutWidth" Member="localui:UIManager.FlyoutWidth" />
             <x:Static x:Key="DefaultSessionControlHeight" Member="localui:UIManager.DefaultSessionControlHeight" />
+
+            <!-- Every settings section is a rounded card, as in the team app -->
+            <Style TargetType="{x:Type GroupBox}">
+                <Setter Property="Margin" Value="0,0,0,10" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type GroupBox}">
+                            <Border Background="#111819" BorderBrush="#1E2B2D" BorderThickness="1" CornerRadius="12" Padding="16,14">
+                                <StackPanel>
+                                    <ContentPresenter x:Name="HeaderHost" ContentSource="Header" Margin="0,0,0,12"
+                                                      TextElement.FontSize="12" TextElement.FontWeight="SemiBold" TextElement.Foreground="#93A8A7" />
+                                    <ContentPresenter />
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="HasHeader" Value="False">
+                                    <Setter TargetName="HeaderHost" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
 
             <DataTemplate x:Key="LocalizedEnumItemTemplate">
                 <TextBlock Text="{Binding Converter={StaticResource EnumToLocalizedStringConverter}}" />

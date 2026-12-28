@@ -173,7 +173,7 @@
                         </StackPanel>
                     </ui:SplitView.Pane>
                     <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
-                        <Button x:Name="Back10Button" Margin="0,0,10,0" Width="36" Visibility="Collapsed"
+                        <Button x:Name="Back10Button" Margin="0,0,4,0" Width="36" Visibility="Collapsed"
                             ToolTip="Back 10 seconds" Style="{DynamicResource MediaButtonStyle}">
                             <TextBlock Text="−10" FontSize="12" FontWeight="SemiBold" />
                         </Button>
@@ -190,7 +190,7 @@
                             ToolTip="{x:Static resx:Strings.SessionControl_Next}" Style="{DynamicResource MediaButtonStyle}">
                             <ui:FontIcon Glyph="{x:Static utils:CommonGlyphs.Next}" FontSize="16" />
                         </Button>
-                        <Button x:Name="Forward10Button" Margin="10,0,0,0" Width="36" Visibility="Collapsed"
+                        <Button x:Name="Forward10Button" Margin="4,0,0,0" Width="36" Visibility="Collapsed"
                             ToolTip="Forward 10 seconds" Style="{DynamicResource MediaButtonStyle}">
                             <TextBlock Text="+10" FontSize="12" FontWeight="SemiBold" />
                         </Button>

@@ -342,3 +342,7 @@ healthchecksdb
 [Bb]in/
 [Oo]bj/
 *.user
+# Files made by the automatic build
+/build/
+/release/
+/photos/

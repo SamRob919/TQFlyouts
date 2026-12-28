@@ -24,7 +24,7 @@ namespace ModernFlyouts
 
             ContentFrame.Navigated += OnNavigated;
 
-            NavView_Navigate("general", new EntranceNavigationTransitionInfo());
+            NavView_Navigate("home", new EntranceNavigationTransitionInfo());
 
             KeyDown += (s, e) =>
             {
@@ -66,6 +66,7 @@ namespace ModernFlyouts
 
         private readonly List<(string Tag, Type PageType)> _pages = new()
         {
+            ("home", typeof(HomePage)),
             ("general", typeof(GeneralSettingsPage)),
             ("about", typeof(AboutPage)),
             ("personalization", typeof(PersonalizationPage)),

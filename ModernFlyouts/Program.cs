@@ -9,7 +9,7 @@ namespace ModernFlyouts
 {
     public class Program
     {
-        public const string AppName = "ModernFlyouts";
+        public const string AppName = "TQ Flyouts";
         public const string AppHostName = "ModernFlyouts";
 
         [STAThread]
@@ -80,7 +80,7 @@ namespace ModernFlyouts
 
         public static string AppVersion
         {
-            get => Assembly.GetExecutingAssembly().GetName().Version.ToString();
+            get => Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
         }
 
         internal static void InitializePrivateUseClasses()

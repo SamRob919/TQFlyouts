@@ -1,0 +1,72 @@
+﻿<Page x:Class="ModernFlyouts.Navigation.HomePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:local="clr-namespace:ModernFlyouts" xmlns:ui="http://schemas.modernwpf.com/2019"
+      xmlns:controls="clr-namespace:ModernFlyouts.Controls"
+      xmlns:helpers="clr-namespace:ModernFlyouts.Helpers"
+      mc:Ignorable="d"
+      d:DesignHeight="450" d:DesignWidth="800" DataContext="{x:Static local:FlyoutHandler.Instance}">
+    <controls:ScrollViewerEx VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20,10">
+            <Border BorderBrush="#1E2B2D" BorderThickness="1" CornerRadius="16" Padding="20" Margin="0,0,0,10">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.6">
+                        <GradientStop Color="#111819" Offset="0" />
+                        <GradientStop Color="#111F1F" Offset="0.5" />
+                        <GradientStop Color="#0F5F59" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <DockPanel>
+                    <Image DockPanel.Dock="Left" Source="/Assets/Images/ModernFlyouts_256.png" Width="72" Height="72" Margin="0,0,18,0"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{x:Static local:Program.AppName}" FontSize="24" FontWeight="SemiBold" Foreground="#EEF5F4" />
+                        <TextBlock Margin="0,2,0,0" FontSize="14" TextWrapping="Wrap" Text="Your volume, music and brightness pop-ups" Foreground="#93A8A7" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <GroupBox Header="Update available" Visibility="{Binding Source={x:Static helpers:UpdateService.Instance}, Path=IsAvailable,
+                        Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <DockPanel DataContext="{x:Static helpers:UpdateService.Instance}">
+                        <Button Content="{Binding ButtonText}" IsEnabled="{Binding IsIdle}" Click="Update_Click" Margin="16,0,0,0"
+                                DockPanel.Dock="Right" VerticalAlignment="Center" Style="{DynamicResource AccentButtonStyle}" />
+                        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </DockPanel>
+            </GroupBox>
+
+            <GroupBox Header="Quick controls">
+                <ui:SimpleStackPanel Spacing="12">
+                    <Button Content="Show the pop-up now" Click="ShowPopup_Click" Style="{DynamicResource AccentButtonStyle}" />
+                    <ui:ToggleSwitch Header="Start with Windows" IsOn="{Binding RunAtStartup}" OnContent="On" OffContent="Off" />
+                    <ui:ToggleSwitch Header="Meeting mode" OnContent="On" OffContent="Off"
+                                     IsOn="{Binding Source={x:Static helpers:MeetingMode.Instance}, Path=IsOn, Mode=TwoWay}" />
+                </ui:SimpleStackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Pop-ups">
+                <ui:SimpleStackPanel Spacing="12">
+                    <ui:ToggleSwitch Header="Volume and music" IsOn="{Binding AudioFlyoutHelper.IsEnabled}" OnContent="On" OffContent="Off" />
+                    <ui:ToggleSwitch Header="Brightness" IsOn="{Binding BrightnessFlyoutHelper.IsEnabled}" OnContent="On" OffContent="Off" />
+                    <ui:ToggleSwitch Header="Airplane mode" IsOn="{Binding AirplaneModeFlyoutHelper.IsEnabled}" OnContent="On" OffContent="Off" />
+                    <ui:ToggleSwitch Header="Lock keys" IsOn="{Binding LockKeysFlyoutHelper.IsEnabled}" OnContent="On" OffContent="Off" />
+                </ui:SimpleStackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Shortcuts">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,12">
+                        <TextBlock DockPanel.Dock="Right" Text="Ctrl + Alt + M" Margin="16,0,0,0" Foreground="#93A8A7" />
+                        <TextBlock Text="Show the volume and music pop-up" TextWrapping="Wrap" />
+                    </DockPanel>
+                    <DockPanel Margin="0,0,0,0">
+                        <TextBlock DockPanel.Dock="Right" Text="Ctrl + Alt + L" Margin="16,0,0,0" Foreground="#93A8A7" />
+                        <TextBlock Text="Turn Meeting mode on or off" TextWrapping="Wrap" />
+                    </DockPanel>
+                </StackPanel>
+            </GroupBox>
+        </StackPanel>
+    </controls:ScrollViewerEx>
+</Page>

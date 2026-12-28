@@ -6,6 +6,7 @@ using ModernWpf.Controls;
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media.Imaging;
 
 namespace ModernFlyouts.UI
@@ -40,9 +41,22 @@ namespace ModernFlyouts.UI
                 Command = CommonCommands.ExitAppCommand
             };
 
+            var meetingItem = new MenuItem()
+            {
+                Header = "Meeting mode   (Ctrl+Alt+L)",
+                ToolTip = "Pause music, unmute the mic and show a Live light",
+                IsCheckable = true,
+                Icon = new FontIcon() { Glyph = "\uE714" }
+            };
+            meetingItem.SetBinding(MenuItem.IsCheckedProperty, new Binding(nameof(MeetingMode.IsOn))
+            {
+                Source = MeetingMode.Instance,
+                Mode = BindingMode.TwoWay
+            });
+
             TaskbarIconContextMenu = new ContextMenu()
             {
-                Items = { settingsItem, exitItem }
+                Items = { meetingItem, new Separator(), settingsItem, exitItem }
             };
 
             TaskbarIconToolTip = new ToolTip() { Content = Program.AppName };
@@ -53,6 +67,12 @@ namespace ModernFlyouts.UI
                 ContextMenu = TaskbarIconContextMenu,
                 DoubleClickCommand = CommonCommands.OpenSettingsWindowCommand
             };
+            TaskbarIcon.TrayBalloonTipClicked += (_, _) => FlyoutHandler.ShowSettingsWindow();
+        }
+
+        public static void ShowUpdateMessage()
+        {
+            TaskbarIcon.ShowBalloonTip(Program.AppName, UpdateService.Instance.Status + " Click here to open it.", BalloonIcon.Info);
         }
 
         public static void UpdateTrayIconVisibility(bool isVisible)

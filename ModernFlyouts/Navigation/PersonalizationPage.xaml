@@ -16,14 +16,6 @@
         <StackPanel Margin="20,10">
             <GroupBox Header="{x:Static resx:Strings.Settings_Appearance}">
                 <ui:SimpleStackPanel Spacing="10">
-                    <ui:RadioButtons Header="{x:Static resx:Strings.Settings_FlyoutTheme}"
-                                     ItemTemplate="{StaticResource LocalizedEnumItemTemplate}"
-                                     ItemsSource="{toolkit:EnumValues Type=ui:ElementTheme}"
-                                     SelectedItem="{Binding UIManager.FlyoutTheme}" />
-                    <ui:RadioButtons Header="{x:Static resx:Strings.Settings_AppTheme}"
-                                     ItemTemplate="{StaticResource LocalizedEnumItemTemplate}"
-                                     ItemsSource="{toolkit:EnumValues Type=ui:ElementTheme}"
-                                     SelectedItem="{Binding UIManager.AppTheme}" />
                     <ui:RadioButtons Header="{x:Static resx:Strings.Settings_TopBarVisibility}"
                                      ItemTemplate="{StaticResource LocalizedEnumItemTemplate}"
                                      ItemsSource="{toolkit:EnumValues Type=localui:TopBarVisibility}"
@@ -42,12 +34,6 @@
                                      IsOn="{Binding UIManager.TrayIconEnabled}"
                                      OnContent="{x:Static resx:Strings.Settings_On}"
                                      OffContent="{x:Static resx:Strings.Settings_Off}" />
-                    <ui:ToggleSwitch Header="{x:Static resx:Strings.Settings_UseColoredTrayIcon}"
-                                     IsOn="{Binding UIManager.UseColoredTrayIcon}"
-                                     OnContent="{x:Static resx:Strings.Settings_On}"
-                                     OffContent="{x:Static resx:Strings.Settings_Off}"
-                                     Visibility="{Binding UIManager.TrayIconEnabled,
-                                        Converter={StaticResource BooleanToVisibilityConverter}}" />
                     <ui:ToggleSwitch Header="{x:Static resx:Strings.Settings_FlyoutAnimationEnabled}"
                                      IsOn="{Binding UIManager.FlyoutAnimationEnabled}"
                                      OnContent="{x:Static resx:Strings.Settings_On}"
