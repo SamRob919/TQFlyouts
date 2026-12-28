@@ -37,11 +37,6 @@ function Press($window, $name) {
     $m::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); $m::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
 }
 
-$p = Start-Process release\EdgeSwipe.exe -PassThru
-$w = Window 'EdgeSwipe'
-foreach ($page in 'Home', 'Gestures', 'Apps', 'Settings', 'About') { Press $w $page; Photo "EdgeSwipe - $page" }
-Stop-Process -Id $p.Id -Force
-
 $p = Start-Process release\TQ-Flyouts.exe /settings -PassThru
 $w = Window 'TQ Flyouts'
 foreach ($page in 'Home', 'General', 'Personalization', 'Layout', 'Audio', 'Brightness', 'About') { Press $w $page; Photo "TQ Flyouts - $page" }

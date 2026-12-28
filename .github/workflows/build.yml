@@ -1,9 +1,9 @@
 name: Build and release
 
-# Every change is built and photographed. Changes to main are also published, and both apps update themselves from there.
+# Every change is built and photographed. Changes to main are also published, and the app updates itself from there.
 on:
   push:
-    branches: [main, automatic-updates]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -32,39 +32,22 @@ jobs:
             -p:EnableCompressionInSingleFile=true -o build/flyouts
           if ($LASTEXITCODE) { exit 1 }
 
-      - name: Build EdgeSwipe
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory build/edgeswipe -Force | Out-Null
-          Copy-Item EdgeSwipe/EdgeSwipe.bat build/edgeswipe/EdgeSwipe.cs
-          Set-Location build/edgeswipe
-          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          $opt = '/nologo', '/target:winexe', '/platform:x64', '/optimize+', '/r:System.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll', '/r:System.Management.dll'
-          & $csc @opt /out:EdgeSwipe.exe EdgeSwipe.cs
-          if ($LASTEXITCODE) { exit 1 }
-          Start-Process .\EdgeSwipe.exe /icon -Wait
-          & $csc @opt /win32icon:EdgeSwipe.ico /out:EdgeSwipe2.exe EdgeSwipe.cs
-          if ($LASTEXITCODE) { exit 1 }
-          Move-Item EdgeSwipe2.exe EdgeSwipe.exe -Force
-
       - name: Collect the files
         id: files
         shell: pwsh
         run: |
           New-Item -ItemType Directory release -Force | Out-Null
           Copy-Item build/flyouts/ModernFlyouts.exe release/TQ-Flyouts.exe
-          Copy-Item build/edgeswipe/EdgeSwipe.exe release/EdgeSwipe.exe
-          Copy-Item EdgeSwipe/EdgeSwipe.bat, LICENSE, NOTICE.md release/
+          Copy-Item LICENSE, NOTICE.md release/
           $f = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
-          $e = [regex]::Match((Get-Content EdgeSwipe/EdgeSwipe.bat -Raw), 'const string Version = "([\d.]+)"').Groups[1].Value
-          if (-not $f -or -not $e) { throw 'Version number not found' }
+          if (-not $f) { throw 'Version number not found' }
           $h = { param($n) (Get-FileHash "release/$n" -Algorithm SHA256).Hash }
-          "flyouts|$f|TQ-Flyouts.exe|$(& $h 'TQ-Flyouts.exe')`nedgeswipe|$e|EdgeSwipe.exe|$(& $h 'EdgeSwipe.exe')`n" | Set-Content release/versions.txt -NoNewline -Encoding ascii
+          "flyouts|$f|TQ-Flyouts.exe|$(& $h 'TQ-Flyouts.exe')`n" | Set-Content release/versions.txt -NoNewline -Encoding ascii
           Get-Content release/versions.txt
           Get-ChildItem release | Format-Table Name, Length
-          "title=TQ Flyouts $f, EdgeSwipe $e" >> $env:GITHUB_OUTPUT
+          "title=TQ Flyouts $f" >> $env:GITHUB_OUTPUT
 
-      - name: Open both apps and photograph them
+      - name: Open the app and photograph it
         shell: powershell
         run: ./tools/photograph.ps1
 
@@ -82,5 +65,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TITLE: ${{ steps.files.outputs.title }}
         run: |
-          gh release create "build-${{ github.run_number }}" (Get-ChildItem release).FullName --target ${{ github.sha }} --title "$env:TITLE" --notes "Both apps pick this up by themselves. To install for the first time, download EdgeSwipe.bat or TQ-Flyouts.exe." --latest
+          gh release create "build-${{ github.run_number }}" (Get-ChildItem release).FullName --target ${{ github.sha }} --title "$env:TITLE" --notes "TQ Flyouts picks this up by itself." --latest
           if ($LASTEXITCODE) { exit 1 }
