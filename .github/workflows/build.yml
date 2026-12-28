@@ -3,7 +3,7 @@ name: Build and release
 # Every change is built and photographed. Changes to main are also published, and the app updates itself from there.
 on:
   push:
-    branches: [main, match-edgeswipe]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
