@@ -42,5 +42,22 @@ $w = Window 'TQ Flyouts'
 foreach ($page in 'Home', 'General', 'Personalization', 'Layout', 'Audio', 'Brightness', 'About') { Press $w $page; Photo "TQ Flyouts - $page" }
 Press $w 'Home'; Start-Sleep 1
 Press $w 'Show the pop-up now'; Start-Sleep -Milliseconds 200; Photo 'TQ Flyouts - pop-up'
+
+# The link EdgeSwipe uses: the same calls as its Flyouts class
+$link = Add-Type -PassThru -Name Link -Namespace Win -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int RegisterWindowMessage(string s);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern System.IntPtr FindWindowEx(System.IntPtr parent, System.IntPtr after, string cls, string title);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern System.IntPtr SendMessageTimeout(System.IntPtr h, int m, System.IntPtr w, System.IntPtr l, uint flags, uint ms, out System.IntPtr result);
+public static int Ask(int what) {
+    System.IntPtr h = FindWindowEx(new System.IntPtr(-3), System.IntPtr.Zero, null, "TQ Flyouts link"), r;
+    if (h == System.IntPtr.Zero) return -1;
+    return SendMessageTimeout(h, RegisterWindowMessage("TQFlyouts.Link"), new System.IntPtr(what), System.IntPtr.Zero, 2, 2000, out r) == System.IntPtr.Zero ? -2 : r.ToInt32();
+}
+'@
+Write-Host "LINK brightness: $($link::Ask(1))"   # 0 here: the build machine has no brightness to change
+$on = $link::Ask(2); Photo 'TQ Flyouts - Meeting mode'
+$off = $link::Ask(2); Start-Sleep 1
+Write-Host "LINK meeting: $on then $off"
+if ($on -ne 2 -or $off -ne 1) { throw 'The EdgeSwipe link did not answer correctly' }
 if ($p.HasExited) { throw 'TQ Flyouts closed by itself' }
 Stop-Process -Id $p.Id -Force

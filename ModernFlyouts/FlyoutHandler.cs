@@ -207,6 +207,7 @@ namespace ModernFlyouts
 
             ShortcutHelper.Initialize(this);
             MeetingMode.Instance.Initialize();
+            EdgeSwipeLink.Initialize();
 
             HasInitialized = true;
             Initialized?.Invoke(this, EventArgs.Empty);

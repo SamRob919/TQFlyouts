@@ -30,7 +30,6 @@ namespace ModernFlyouts.Core.Display
             {
                 brightnessWatcher = new();
                 brightnessWatcher.Changed += BrightnessWatcher_Changed;
-                brightnessWatcher.Start();
             }
 
             //BrightnessControllers.Add(new MockBrightnessController());
@@ -56,6 +55,7 @@ namespace ModernFlyouts.Core.Display
             if (!HasInitialized)
             {
                 HasInitialized = true;
+                brightnessWatcher?.Start();
 
                 foreach (var displayMonitor in DisplayManager.Instance.DisplayMonitors)
                 {
