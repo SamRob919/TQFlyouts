@@ -1,95 +1,106 @@
-﻿<Window x:Class="ModernFlyouts.SettingsWindow"
+<Window x:Class="ModernFlyouts.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:ui="http://schemas.modernwpf.com/2019"
         xmlns:local="clr-namespace:ModernFlyouts"
+        xmlns:controls="clr-namespace:ModernFlyouts.Controls"
         xmlns:media="clr-namespace:ModernFlyouts.UI.Fluent.Media"
         xmlns:utils="clr-namespace:ModernFlyouts.Utilities"
         xmlns:resx="clr-namespace:ModernFlyouts.Properties"
-        mc:Ignorable="d" d:DesignHeight="450" d:DesignWidth="800" Height="700" Width="900"
-        ui:WindowHelper.UseModernWindowStyle="True" ui:TitleBar.ExtendViewIntoTitleBar="True"
-        media:RevealBrushHelper.TrackThisElement="True"
-        Title="{x:Static local:Program.AppName}" MinWidth="350" Icon="Assets\Logo.ico">
-    <ui:NavigationView x:Name="NavView" IsTitleBarAutoPaddingEnabled="False" IsSettingsVisible="False"
-                       IsTabStop="False" SelectionChanged="NavView_SelectionChanged" IsPaneOpen="True"
-                       BackRequested="NavView_BackRequested" PaneDisplayMode="Auto"
-                       OpenPaneLength="224" ExpandedModeThresholdWidth="800" CompactModeThresholdWidth="350">
-        <ui:NavigationView.MenuItems>
-            <ui:NavigationViewItem Content="Home" Tag="home">
-                <ui:NavigationViewItem.Icon>
-                    <ui:FontIcon Glyph="&#xE80F;" />
-                </ui:NavigationViewItem.Icon>
-            </ui:NavigationViewItem>
-            <ui:NavigationViewItem Content="{x:Static resx:Strings.GeneralSettings}" Tag="general">
-                <ui:NavigationViewItem.Icon>
-                    <ui:FontIcon Glyph="{x:Static utils:CommonGlyphs.Settings}" />
-                </ui:NavigationViewItem.Icon>
-            </ui:NavigationViewItem>
-            <ui:NavigationViewItem Content="{x:Static resx:Strings.Settings_Personalization}" Tag="personalization">
-                <ui:NavigationViewItem.Icon>
-                    <ui:FontIcon Glyph="{x:Static utils:CommonGlyphs.Personalization}" />
-                </ui:NavigationViewItem.Icon>
-            </ui:NavigationViewItem>
-            <ui:NavigationViewItem Content="{x:Static resx:Strings.Settings_Layout}" Tag="layout">
-                <ui:NavigationViewItem.Icon>
-                    <ui:FontIcon Glyph="{x:Static utils:CommonGlyphs.Layout}" />
-                </ui:NavigationViewItem.Icon>
-            </ui:NavigationViewItem>
-            <ui:NavigationViewItemSeparator />
-            <ui:NavigationViewItemHeader Content="{x:Static resx:Strings.Settings_Modules}" />
-            <ui:NavigationViewItem Content="{x:Static resx:Strings.Settings_Modules_Audio}" Tag="audio_module">
-                <ui:NavigationViewItem.Icon>
-                    <ui:FontIcon Glyph="{x:Static utils:CommonGlyphs.Audio}" />
-                </ui:NavigationViewItem.Icon>
-            </ui:NavigationViewItem>
-            <ui:NavigationViewItem Content="{x:Static resx:Strings.Settings_Modules_Brightness}" Tag="brightness_module">
-                <ui:NavigationViewItem.Icon>
-                    <ui:FontIcon Glyph="{x:Static utils:CommonGlyphs.Brightness}" />
-                </ui:NavigationViewItem.Icon>
-            </ui:NavigationViewItem>
-            <ui:NavigationViewItem Content="{x:Static resx:Strings.Settings_Modules_Airplane}" Tag="airplane_mode_module">
-                <ui:NavigationViewItem.Icon>
-                    <ui:FontIcon Glyph="{x:Static utils:CommonGlyphs.Airplane}" />
-                </ui:NavigationViewItem.Icon>
-            </ui:NavigationViewItem>
-            <ui:NavigationViewItem Content="{x:Static resx:Strings.Settings_Modules_LockKeys}" Tag="lock_keys_module">
-                <ui:NavigationViewItem.Icon>
-                    <ui:FontIcon Glyph="{x:Static utils:CommonGlyphs.Lock}" />
-                </ui:NavigationViewItem.Icon>
-            </ui:NavigationViewItem>
-        </ui:NavigationView.MenuItems>
-        <ui:NavigationView.FooterMenuItems>
-            <ui:NavigationViewItem Content="{x:Static resx:Strings.About}" Tag="about">
-                <ui:NavigationViewItem.Icon>
-                    <ui:FontIcon Glyph="{x:Static utils:CommonGlyphs.Info}" />
-                </ui:NavigationViewItem.Icon>
-            </ui:NavigationViewItem>
-        </ui:NavigationView.FooterMenuItems>
-        <Grid>
+        mc:Ignorable="d" d:DesignHeight="450" d:DesignWidth="800" Height="660" Width="820"
+        ui:WindowHelper.UseModernWindowStyle="True" ui:TitleBar.IsIconVisible="True"
+        ui:TitleBar.Background="#0A0E0F" ui:TitleBar.InactiveBackground="#0A0E0F"
+        media:RevealBrushHelper.TrackThisElement="True" Background="#0A0E0F"
+        Title="{x:Static local:Program.AppName}" MinWidth="400" MinHeight="420" Icon="Assets\Logo.ico">
+    <Window.Resources>
+        <!-- Hidden by the code when the window is narrow, which leaves only the icons -->
+        <Visibility x:Key="NavTextVisibility">Visible</Visibility>
+
+        <Style x:Key="NavItemStyle" TargetType="controls:NavItem">
+            <Setter Property="Height" Value="42" />
+            <Setter Property="Margin" Value="10,0,10,4" />
+            <Setter Property="GroupName" Value="Pages" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="#EEF5F4" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="controls:NavItem">
+                        <Border x:Name="Back" Background="Transparent" CornerRadius="10">
+                            <DockPanel>
+                                <TextBlock x:Name="Icon" DockPanel.Dock="Left" Width="44" TextAlignment="Center" VerticalAlignment="Center"
+                                           FontFamily="{DynamicResource SymbolThemeFontFamily}" FontSize="17"
+                                           Text="{TemplateBinding Glyph}" Foreground="#93A8A7" />
+                                <ContentPresenter VerticalAlignment="Center" Visibility="{DynamicResource NavTextVisibility}" />
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Back" Property="Background" Value="#111819" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Back" Property="Background" Value="#102E2B" />
+                                <Setter TargetName="Icon" Property="Foreground" Value="#2DD4BF" />
+                                <Setter Property="Foreground" Value="#2DD4BF" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="NavColumn" Width="188" />
+            <ColumnDefinition Width="1" />
+            <ColumnDefinition Width="*" MaxWidth="780" />
+        </Grid.ColumnDefinitions>
+
+        <DockPanel>
+            <controls:NavItem x:Name="AboutItem" DockPanel.Dock="Bottom" Margin="10,4,10,10" Page="about" Style="{StaticResource NavItemStyle}"
+                              Content="{x:Static resx:Strings.About}" Glyph="{x:Static utils:CommonGlyphs.Info}" Checked="NavItem_Checked" />
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="NavItems" Margin="0,10,0,0" RadioButton.Checked="NavItem_Checked">
+                    <controls:NavItem Page="home" Style="{StaticResource NavItemStyle}" Content="Home" Glyph="&#xE80F;" />
+                    <controls:NavItem Page="general" Style="{StaticResource NavItemStyle}"
+                                      Content="{x:Static resx:Strings.GeneralSettings}" Glyph="{x:Static utils:CommonGlyphs.Settings}" />
+                    <controls:NavItem Page="personalization" Style="{StaticResource NavItemStyle}"
+                                      Content="{x:Static resx:Strings.Settings_Personalization}" Glyph="{x:Static utils:CommonGlyphs.Personalization}" />
+                    <controls:NavItem Page="layout" Style="{StaticResource NavItemStyle}"
+                                      Content="{x:Static resx:Strings.Settings_Layout}" Glyph="{x:Static utils:CommonGlyphs.Layout}" />
+                    <TextBlock Text="Pop-ups" FontSize="12" FontWeight="SemiBold" Foreground="#93A8A7" Margin="24,10,10,8"
+                               Visibility="{DynamicResource NavTextVisibility}" />
+                    <controls:NavItem Page="audio_module" Style="{StaticResource NavItemStyle}"
+                                      Content="{x:Static resx:Strings.Settings_Modules_Audio}" Glyph="{x:Static utils:CommonGlyphs.Audio}" />
+                    <controls:NavItem Page="brightness_module" Style="{StaticResource NavItemStyle}"
+                                      Content="{x:Static resx:Strings.Settings_Modules_Brightness}" Glyph="{x:Static utils:CommonGlyphs.Brightness}" />
+                    <controls:NavItem Page="airplane_mode_module" Style="{StaticResource NavItemStyle}"
+                                      Content="{x:Static resx:Strings.Settings_Modules_Airplane}" Glyph="{x:Static utils:CommonGlyphs.Airplane}" />
+                    <controls:NavItem Page="lock_keys_module" Style="{StaticResource NavItemStyle}"
+                                      Content="{x:Static resx:Strings.Settings_Modules_LockKeys}" Glyph="{x:Static utils:CommonGlyphs.Lock}" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+
+        <Border Grid.Column="1" Background="#1E2B2D" />
+
+        <Grid Grid.Column="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Grid>
-                <TextBlock x:Name="HeaderBlock" VerticalAlignment="Center"
-                           Margin="20,45,0,11" Style="{DynamicResource TitleTextBlockStyle}" />
-            </Grid>
-            <ui:Frame x:Name="ContentFrame" Grid.Row="1" IsTabStop="True" />
-            <Grid Grid.Row="2" Height="48"
-                  Background="{DynamicResource NavigationViewExpandedPaneBackground}"
-                  Visibility="{Binding Source={x:Static local:FlyoutHandler.Instance},
-                      Path=UIManager.RestartRequired, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="48" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <ui:FontIcon Glyph="{x:Static utils:CommonGlyphs.Info}"
-                             VerticalAlignment="Center" HorizontalAlignment="Center" />
-                <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{x:Static resx:Strings.Settings_RestartRequired}" />
-            </Grid>
+            <TextBlock x:Name="HeaderBlock" Margin="20,18,20,4" FontSize="24" FontWeight="SemiBold" Foreground="#EEF5F4" />
+            <ui:Frame x:Name="ContentFrame" Grid.Row="1" IsTabStop="False" />
+            <Border Grid.Row="2" Margin="20,0,20,16" Padding="16,12" CornerRadius="12" Background="#111819" BorderBrush="#1E2B2D" BorderThickness="1"
+                    Visibility="{Binding Source={x:Static local:FlyoutHandler.Instance},
+                        Path=UIManager.RestartRequired, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <TextBlock TextWrapping="Wrap" Text="{x:Static resx:Strings.Settings_RestartRequired}" />
+            </Border>
         </Grid>
-    </ui:NavigationView>
+    </Grid>
 </Window>

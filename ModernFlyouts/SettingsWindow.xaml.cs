@@ -1,20 +1,36 @@
-﻿using ModernFlyouts.Helpers;
+using ModernFlyouts.Controls;
+using ModernFlyouts.Helpers;
 using ModernFlyouts.Navigation;
-using ModernWpf.Controls;
 using ModernWpf.Media.Animation;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
-using System.Windows.Input;
 using System.Windows.Interop;
 
 namespace ModernFlyouts
 {
     public partial class SettingsWindow : Window
     {
+        // Below this width the side menu shows only its icons, the same as EdgeSwipe
+        private const double CompactWidth = 620;
+
+        private static readonly Dictionary<string, Type> pages = new()
+        {
+            ["home"] = typeof(HomePage),
+            ["general"] = typeof(GeneralSettingsPage),
+            ["personalization"] = typeof(PersonalizationPage),
+            ["layout"] = typeof(LayoutPage),
+            ["audio_module"] = typeof(AudioModulePage),
+            ["brightness_module"] = typeof(BrightnessModulePage),
+            ["airplane_mode_module"] = typeof(AirplaneModeModulePage),
+            ["lock_keys_module"] = typeof(LockKeysModulePage),
+            ["about"] = typeof(AboutPage)
+        };
+
         private bool _isActive;
+        private bool? isCompact;
 
         public SettingsWindow()
         {
@@ -22,17 +38,47 @@ namespace ModernFlyouts
 
             WindowPlacementHelper.SetPlacement(new WindowInteropHelper(this).EnsureHandle(), AppDataHelper.SettingsWindowPlacement);
 
+            SizeChanged += (_, _) => UpdateMenu();
+            UpdateMenu();
+
             ContentFrame.Navigated += OnNavigated;
+            Items.First(i => i.Page == "home").IsChecked = true;
+        }
 
-            NavView_Navigate("home", new EntranceNavigationTransitionInfo());
+        private IEnumerable<NavItem> Items => NavItems.Children.OfType<NavItem>().Append(AboutItem);
 
-            KeyDown += (s, e) =>
+        private void UpdateMenu()
+        {
+            double width = ActualWidth > 0 ? ActualWidth : Width;
+            bool compact = width < CompactWidth;
+            if (compact == isCompact) return;
+
+            isCompact = compact;
+            Resources["NavTextVisibility"] = compact ? Visibility.Collapsed : Visibility.Visible;
+            NavColumn.Width = new GridLength(compact ? 64 : 188);
+            foreach (var item in Items)
             {
-                if (e.Key == Key.Back || (e.Key == Key.Left && Keyboard.Modifiers == ModifierKeys.Alt))
-                {
-                    BackRequested();
-                }
-            };
+                item.ToolTip = compact ? item.Content : null;
+            }
+        }
+
+        private void NavItem_Checked(object sender, RoutedEventArgs e)
+        {
+            if (e.OriginalSource is NavItem item
+                && pages.TryGetValue(item.Page, out Type page)
+                && ContentFrame.CurrentSourcePageType != page)
+            {
+                ContentFrame.Navigate(page, null, new EntranceNavigationTransitionInfo());
+            }
+        }
+
+        private void OnNavigated(object sender, System.Windows.Navigation.NavigationEventArgs e)
+        {
+            var item = Items.FirstOrDefault(i => pages[i.Page] == ContentFrame.SourcePageType);
+            if (item == null) return;
+
+            item.IsChecked = true;
+            HeaderBlock.Text = item.Content?.ToString();
         }
 
         protected override void OnActivated(EventArgs e)
@@ -61,82 +107,5 @@ namespace ModernFlyouts
 
             base.OnClosing(e);
         }
-
-        #region Navigation
-
-        private readonly List<(string Tag, Type PageType)> _pages = new()
-        {
-            ("home", typeof(HomePage)),
-            ("general", typeof(GeneralSettingsPage)),
-            ("about", typeof(AboutPage)),
-            ("personalization", typeof(PersonalizationPage)),
-            ("layout", typeof(LayoutPage)),
-            ("audio_module", typeof(AudioModulePage)),
-            ("brightness_module", typeof(BrightnessModulePage)),
-            ("airplane_mode_module", typeof(AirplaneModeModulePage)),
-            ("lock_keys_module", typeof(LockKeysModulePage))
-        };
-
-        private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
-        {
-            if (args.SelectedItem != null)
-            {
-                var navItemTag = args.SelectedItemContainer.Tag.ToString();
-                NavView_Navigate(navItemTag, args.RecommendedNavigationTransitionInfo);
-            }
-        }
-
-        private void NavView_Navigate(string navItemTag, NavigationTransitionInfo info)
-        {
-            var item = _pages.FirstOrDefault(p => p.Tag.Equals(navItemTag));
-            Type pageType = item.PageType;
-
-            if (pageType != null && ContentFrame.CurrentSourcePageType != pageType)
-            {
-                ContentFrame.Navigate(pageType, null, info);
-            }
-        }
-
-        private void NavView_BackRequested(NavigationView sender, NavigationViewBackRequestedEventArgs args)
-        {
-            BackRequested();
-        }
-
-        private bool BackRequested()
-        {
-            if (!ContentFrame.CanGoBack) return false;
-
-            if (NavView.IsPaneOpen &&
-                (NavView.DisplayMode == NavigationViewDisplayMode.Minimal
-                 || NavView.DisplayMode == NavigationViewDisplayMode.Compact))
-            {
-                return false;
-            }
-
-            ContentFrame.GoBack();
-            return true;
-        }
-
-        private void OnNavigated(object sender, System.Windows.Navigation.NavigationEventArgs e)
-        {
-            NavView.IsBackEnabled = ContentFrame.CanGoBack;
-            Type sourcePageType = ContentFrame.SourcePageType;
-            if (sourcePageType != null)
-            {
-                var item = _pages.FirstOrDefault(p => p.PageType == sourcePageType);
-
-                NavView.SelectedItem = NavView.FooterMenuItems
-                    .OfType<NavigationViewItem>().
-                    FirstOrDefault(n => n.Tag.Equals(item.Tag)) ??
-                    NavView.MenuItems
-                    .OfType<NavigationViewItem>()
-                    .FirstOrDefault(n => n.Tag.Equals(item.Tag));
-
-                HeaderBlock.Text =
-                    ((NavigationViewItem)NavView.SelectedItem)?.Content?.ToString();
-            }
-        }
-
-        #endregion
     }
 }

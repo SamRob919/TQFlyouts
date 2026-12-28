@@ -6,6 +6,7 @@
              xmlns:ui="http://schemas.modernwpf.com/2019"
              xmlns:localui="clr-namespace:ModernFlyouts.UI"
              xmlns:local="clr-namespace:ModernFlyouts"
+             xmlns:helpers="clr-namespace:ModernFlyouts.Helpers"
              xmlns:converters="clr-namespace:ModernFlyouts.Converters"
              mc:Ignorable="d"
              ShutdownMode="OnExplicitShutdown">
@@ -33,17 +34,24 @@
                             <SolidColorBrush x:Key="MFFlyoutBorderBrush" Color="#1E2B2D" />
                             <SolidColorBrush x:Key="TqAccentBrush" Color="#2DD4BF" />
                             <SolidColorBrush x:Key="TqAccentInkBrush" Color="#032421" />
+                            <SolidColorBrush x:Key="ComboBoxBackground" Color="#162022" />
+                            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#1C292B" />
+                            <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#1C292B" />
+                            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#2A3B3D" />
+                            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#3A4E50" />
+                            <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#3A4E50" />
+                            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#111819" />
+                            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#2A3B3D" />
+                            <SolidColorBrush x:Key="TextControlBackground" Color="#162022" />
+                            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#1C292B" />
+                            <SolidColorBrush x:Key="TextControlBorderBrush" Color="#2A3B3D" />
+                            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#3A4E50" />
+                            <SolidColorBrush x:Key="NumberBoxPopupBackground" Color="#111819" />
+                            <SolidColorBrush x:Key="NumberBoxPopupBorderBrush" Color="#2A3B3D" />
                             <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#0A0E0F" />
                             <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#0A0E0F" />
                             <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="#0A0E0F" />
                             <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="#0A0E0F" />
-                            <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#111819" />
-                            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#0F2D2A" />
-                            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="#0F2D2A" />
-                            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPressed" Color="#0F2D2A" />
-                            <SolidColorBrush x:Key="NavigationViewItemForegroundSelected" Color="#2DD4BF" />
-                            <SolidColorBrush x:Key="NavigationViewItemForegroundSelectedPointerOver" Color="#2DD4BF" />
-                            <SolidColorBrush x:Key="NavigationViewItemForegroundSelectedPressed" Color="#2DD4BF" />
                             <SolidColorBrush x:Key="AccentButtonForeground" Color="#032421" />
                             <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#032421" />
                             <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#032421" />
@@ -90,6 +98,76 @@
             <FontFamily x:Key="ContentControlThemeFontFamily">pack://application:,,,/Assets/Fonts/#DM Sans, Segoe UI Variable Text, Segoe UI</FontFamily>
             <x:Static x:Key="FlyoutWidth" Member="localui:UIManager.FlyoutWidth" />
             <x:Static x:Key="DefaultSessionControlHeight" Member="localui:UIManager.DefaultSessionControlHeight" />
+
+            <!-- Label on the left, switch on the right, and the whole row can be clicked: the same as EdgeSwipe.
+                 Set Tag="ShowValue" on a switch whose two sides need naming, such as Left and Right. -->
+            <Style TargetType="{x:Type ui:ToggleSwitch}">
+                <Setter Property="FontFamily" Value="{DynamicResource ContentControlThemeFontFamily}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Foreground" Value="#EEF5F4" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="MinHeight" Value="32" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
+                <Setter Property="helpers:SwitchHelper.ClickRow" Value="True" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type ui:ToggleSwitch}">
+                            <DockPanel Background="{TemplateBinding Background}">
+                                <Grid DockPanel.Dock="Right" Width="40" Height="20" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <Border x:Name="Track" CornerRadius="10" BorderThickness="1.2" BorderBrush="#3A4E50" Background="Transparent" />
+                                    <Ellipse x:Name="Knob" Width="12" Height="12" Margin="4,0,0,0" HorizontalAlignment="Left" Fill="#93A8A7">
+                                        <Ellipse.RenderTransform>
+                                            <TranslateTransform x:Name="KnobMove" />
+                                        </Ellipse.RenderTransform>
+                                    </Ellipse>
+                                </Grid>
+                                <Grid x:Name="Value" DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"
+                                      TextElement.Foreground="#93A8A7">
+                                    <ContentPresenter x:Name="OffValue" Content="{TemplateBinding OffContent}" />
+                                    <ContentPresenter x:Name="OnValue" Content="{TemplateBinding OnContent}" Visibility="Collapsed" />
+                                </Grid>
+                                <ContentPresenter VerticalAlignment="Center" Content="{TemplateBinding Header}">
+                                    <ContentPresenter.Resources>
+                                        <Style TargetType="{x:Type TextBlock}">
+                                            <Setter Property="TextWrapping" Value="Wrap" />
+                                        </Style>
+                                    </ContentPresenter.Resources>
+                                </ContentPresenter>
+                            </DockPanel>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="Tag" Value="ShowValue">
+                                    <Setter TargetName="Value" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                                <Trigger Property="IsOn" Value="True">
+                                    <Setter TargetName="Track" Property="Background" Value="#2DD4BF" />
+                                    <Setter TargetName="Track" Property="BorderBrush" Value="#2DD4BF" />
+                                    <Setter TargetName="Knob" Property="Fill" Value="#032421" />
+                                    <Setter TargetName="OffValue" Property="Visibility" Value="Collapsed" />
+                                    <Setter TargetName="OnValue" Property="Visibility" Value="Visible" />
+                                    <Trigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="KnobMove" Storyboard.TargetProperty="X" To="20" Duration="0:0:0.16" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.EnterActions>
+                                    <Trigger.ExitActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="KnobMove" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.16" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.ExitActions>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.45" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
 
             <!-- Every settings section is a rounded card, as in the team app -->
             <Style TargetType="{x:Type GroupBox}">
