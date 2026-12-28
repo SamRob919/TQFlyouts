@@ -16,7 +16,7 @@ namespace ModernFlyouts.Helpers
     /// </summary>
     public class UpdateService : ObservableObject
     {
-        private const string BaseUrl = "https://github.com/samrob919/modernflyouts/releases/latest/download/";
+        private const string BaseUrl = "https://github.com/SamRob919/TQFlyouts/releases/latest/download/";
         private const string AppKey = "flyouts";
 
         public static UpdateService Instance { get; } = new();
