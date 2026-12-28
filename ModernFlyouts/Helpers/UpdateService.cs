@@ -116,7 +116,7 @@ namespace ModernFlyouts.Helpers
             {
                 // The zipped copy is a smaller download. The check below is on the unzipped app either way.
                 try { await DownloadAsync(BaseUrl + fileName + ".gz", fresh, true); }
-                catch (HttpRequestException) { await DownloadAsync(BaseUrl + fileName, fresh, false); }
+                catch { await DownloadAsync(BaseUrl + fileName, fresh, false); }
 
                 Status = "Checking the download...";
                 string actual = await Task.Run(() =>
