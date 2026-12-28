@@ -32,7 +32,7 @@
                             </ResourceDictionary.MergedDictionaries>
                             <SolidColorBrush x:Key="FlyoutBackground" Color="#111819" />
                             <SolidColorBrush x:Key="MFFlyoutBorderBrush" Color="#1E2B2D" />
-                            <SolidColorBrush x:Key="TqAccentBrush" Color="#2DD4BF" />
+                            <SolidColorBrush x:Key="TqAccentBrush" Color="#14B8A6" />
                             <SolidColorBrush x:Key="TqAccentInkBrush" Color="#032421" />
                             <SolidColorBrush x:Key="ComboBoxBackground" Color="#162022" />
                             <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#1C292B" />
@@ -93,8 +93,8 @@
             <converters:TimeSpanToNumberConverter x:Key="TimeSpanToNumberConverter" />
             <converters:TimeSpanToStringConverter x:Key="TimeSpanToStringConverter" />
             
-            <CornerRadius x:Key="FlyoutCornerRadius">12</CornerRadius>
-            <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+            <CornerRadius x:Key="FlyoutCornerRadius">16</CornerRadius>
+            <CornerRadius x:Key="ControlCornerRadius">10</CornerRadius>
             <FontFamily x:Key="ContentControlThemeFontFamily">pack://application:,,,/Assets/Fonts/#DM Sans, Segoe UI Variable Text, Segoe UI</FontFamily>
             <x:Static x:Key="FlyoutWidth" Member="localui:UIManager.FlyoutWidth" />
             <x:Static x:Key="DefaultSessionControlHeight" Member="localui:UIManager.DefaultSessionControlHeight" />
@@ -140,8 +140,8 @@
                                     <Setter TargetName="Value" Property="Visibility" Value="Visible" />
                                 </Trigger>
                                 <Trigger Property="IsOn" Value="True">
-                                    <Setter TargetName="Track" Property="Background" Value="#2DD4BF" />
-                                    <Setter TargetName="Track" Property="BorderBrush" Value="#2DD4BF" />
+                                    <Setter TargetName="Track" Property="Background" Value="#14B8A6" />
+                                    <Setter TargetName="Track" Property="BorderBrush" Value="#14B8A6" />
                                     <Setter TargetName="Knob" Property="Fill" Value="#032421" />
                                     <Setter TargetName="OffValue" Property="Visibility" Value="Collapsed" />
                                     <Setter TargetName="OnValue" Property="Visibility" Value="Visible" />
@@ -175,7 +175,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="{x:Type GroupBox}">
-                            <Border Background="#111819" BorderBrush="#1E2B2D" BorderThickness="1" CornerRadius="12" Padding="16,14">
+                            <Border Background="#111819" BorderBrush="#1E2B2D" BorderThickness="1" CornerRadius="16" Padding="16,14">
                                 <StackPanel>
                                     <ContentPresenter x:Name="HeaderHost" ContentSource="Header" Margin="0,0,0,12"
                                                       TextElement.FontSize="12" TextElement.FontWeight="SemiBold" TextElement.Foreground="#93A8A7" />

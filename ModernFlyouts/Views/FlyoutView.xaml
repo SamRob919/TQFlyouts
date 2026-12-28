@@ -11,7 +11,7 @@
              xmlns:utils="clr-namespace:ModernFlyouts.Utilities"
              xmlns:media="clr-namespace:ModernFlyouts.UI.Fluent.Media"
              mc:Ignorable="d" media:RevealBrushHelper.TrackThisElement="True"
-             FontFamily="{DynamicResource ContentControlThemeFontFamily}"
+             FontFamily="{DynamicResource ContentControlThemeFontFamily}" Typography.NumeralAlignment="Tabular"
              Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}">
     <!--<Border BorderThickness="2"
                 CornerRadius="{DynamicResource FlyoutCornerRadius}"

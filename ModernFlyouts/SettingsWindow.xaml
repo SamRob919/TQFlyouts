@@ -13,7 +13,7 @@
         ui:WindowHelper.UseModernWindowStyle="True" ui:TitleBar.IsIconVisible="True"
         ui:TitleBar.Background="#0A0E0F" ui:TitleBar.InactiveBackground="#0A0E0F"
         media:RevealBrushHelper.TrackThisElement="True" Background="#0A0E0F"
-        Title="{x:Static local:Program.AppName}" MinWidth="400" MinHeight="420" Icon="Assets\Logo.ico">
+        Title="{x:Static local:Program.AppName}" MinWidth="400" MinHeight="420" Typography.NumeralAlignment="Tabular" Icon="Assets\Logo.ico">
     <Window.Resources>
         <!-- Hidden by the code when the window is narrow, which leaves only the icons -->
         <Visibility x:Key="NavTextVisibility">Visible</Visibility>
@@ -96,7 +96,7 @@
             </Grid.RowDefinitions>
             <TextBlock x:Name="HeaderBlock" Margin="20,18,20,4" FontSize="24" FontWeight="SemiBold" Foreground="#EEF5F4" />
             <ui:Frame x:Name="ContentFrame" Grid.Row="1" IsTabStop="False" />
-            <Border Grid.Row="2" Margin="20,0,20,16" Padding="16,12" CornerRadius="12" Background="#111819" BorderBrush="#1E2B2D" BorderThickness="1"
+            <Border Grid.Row="2" Margin="20,0,20,16" Padding="16,12" CornerRadius="16" Background="#111819" BorderBrush="#1E2B2D" BorderThickness="1"
                     Visibility="{Binding Source={x:Static local:FlyoutHandler.Instance},
                         Path=UIManager.RestartRequired, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <TextBlock TextWrapping="Wrap" Text="{x:Static resx:Strings.Settings_RestartRequired}" />

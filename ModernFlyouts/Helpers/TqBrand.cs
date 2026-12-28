@@ -9,7 +9,9 @@ namespace ModernFlyouts.Helpers
     /// </summary>
     internal static class TqBrand
     {
+        // The team app's colours: turquoise for text and highlights, a slightly deeper teal for anything filled in.
         public static readonly Color Turquoise = Color.FromRgb(0x2D, 0xD4, 0xBF);
+        public static readonly Color Fill = Color.FromRgb(0x14, 0xB8, 0xA6);
         private static readonly Color DarkInk = Color.FromRgb(0x03, 0x24, 0x21);
 
         private static readonly string[] accentKeys =
@@ -23,7 +25,7 @@ namespace ModernFlyouts.Helpers
         /// <summary>Sets the turquoise accent for the whole app.</summary>
         public static void Apply()
         {
-            try { ThemeManager.Current.AccentColor = Turquoise; } catch { }
+            try { ThemeManager.Current.AccentColor = Fill; } catch { }
         }
 
         /// <summary>Colours the pop-up only. Null goes back to turquoise.</summary>
