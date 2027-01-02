@@ -1,4 +1,4 @@
-<img src="ModernFlyouts/Assets/Images/ModernFlyouts_256.png" width="96" alt="TQ Flyouts logo">
+<img src="https://raw.githubusercontent.com/SamRob919/TQFlyouts/main/logo.png" width="96" alt="TQ Flyouts logo">
 
 # TQ Flyouts
 
@@ -14,7 +14,7 @@ Volume, music, brightness, microphone and battery pop-ups for Windows. By [TQ Ma
 
 ## Install
 
-Download **TQ-Flyouts.exe** from the [latest release](https://github.com/SamRob919/TQFlyouts/releases/latest), put it in a folder where it can stay, and open it. It updates itself after that. It needs Windows 10 (version 1809 or later) or Windows 11.
+Download **TQ Flyouts setup.bat** from the [latest release](https://github.com/SamRob919/TQFlyouts/releases/latest) and double-click it. It builds the app with the .NET compiler that comes with Windows, installs it for you only and starts it. It updates itself after that (About > Update now).
 
 ## Shortcuts
 
@@ -25,6 +25,4 @@ Download **TQ-Flyouts.exe** from the [latest release](https://github.com/SamRob9
 
 Your settings and Spotify connection stay on your own computer. The app goes online to check for updates, find lyrics and talk to Spotify if you connect it.
 
-## Licences
-
-See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). Keep both with any copy you share.
+(c) 2027 TQ Marketing

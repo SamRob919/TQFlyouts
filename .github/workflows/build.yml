@@ -1,6 +1,6 @@
 name: Build and release
 
-# Every change is built and photographed. Changes to main are also published, and the app updates itself from there.
+# Every change is built and tested on Windows. Changes to main are also published, and the app updates itself from there.
 on:
   push:
     branches: [main]
@@ -16,52 +16,60 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 9.0.x
 
       - name: Build TQ Flyouts
         shell: pwsh
         run: |
-          dotnet publish ModernFlyouts/ModernFlyouts.csproj -c Release -r win-x64 -p:Platform=x64 --self-contained true `
-            -p:PublishReadyToRun=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
-            -p:EnableCompressionInSingleFile=false -o build/flyouts
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $opt = '/nologo /nowarn:0108,0649 /target:winexe /platform:x64 /optimize+ /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Core.dll /r:System.Management.dll /r:System.Security.dll /r:System.Web.Extensions.dll'.Split(' ')
+          New-Item -ItemType Directory release -Force | Out-Null
+          & $csc @opt /out:release\TQFlyouts.exe TQFlyouts.bat
           if ($LASTEXITCODE) { exit 1 }
+          Start-Process release\TQFlyouts.exe -ArgumentList '/icon' -Wait
+          & $csc @opt /win32icon:release\TQFlyouts.ico /out:release\TQ-Flyouts.exe TQFlyouts.bat
+          if ($LASTEXITCODE) { exit 1 }
+          Remove-Item release\TQFlyouts.exe, release\TQFlyouts.ico
+
+      - name: Test it
+        shell: pwsh
+        run: |
+          $p = Start-Process release\TQ-Flyouts.exe -ArgumentList '/selftest', "$pwd\selftest" -PassThru -Wait
+          Get-Content selftest\report.txt
+          Get-Content "$env:LOCALAPPDATA\TQFlyouts\problems.txt" -ErrorAction SilentlyContinue
+          if ($p.ExitCode) { exit 1 }
+
+      - name: Print pictures for checking
+        if: always() && github.ref != 'refs/heads/main'
+        shell: pwsh
+        run: |
+          Get-ChildItem selftest\*.png | ForEach-Object { $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)); "IMG-BEGIN $($_.Name)"; for ($i = 0; $i -lt $b.Length; $i += 4000) { "IMG $($b.Substring($i, [Math]::Min(4000, $b.Length - $i)))" }; "IMG-END" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: selftest
+          if-no-files-found: warn
 
       - name: Collect the files
         id: files
         shell: pwsh
         run: |
-          New-Item -ItemType Directory release -Force | Out-Null
-          # Not squashed: that made it use about five times the memory and open slower (see tools/measure.ps1).
-          # The .gz is what the app itself downloads to update.
-          Copy-Item build/flyouts/ModernFlyouts.exe release/TQ-Flyouts.exe
-          $in = [IO.File]::OpenRead("$pwd/release/TQ-Flyouts.exe")
-          $gz = [IO.Compression.GZipStream]::new([IO.File]::Create("$pwd/release/TQ-Flyouts.exe.gz"), [IO.Compression.CompressionLevel]::SmallestSize)
+          Copy-Item TQFlyouts.bat "release\TQ Flyouts setup.bat"
+          # The .gz is what version 1 downloads first when it updates itself.
+          $in = [IO.File]::OpenRead("$pwd\release\TQ-Flyouts.exe")
+          $gz = [IO.Compression.GZipStream]::new([IO.File]::Create("$pwd\release\TQ-Flyouts.exe.gz"), [IO.Compression.CompressionLevel]::SmallestSize)
           $in.CopyTo($gz); $gz.Dispose(); $in.Dispose()
-          Copy-Item LICENSE, NOTICE.md release/
-          $f = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
-          if (-not $f) { throw 'Version number not found' }
-          $h = { param($n) (Get-FileHash "release/$n" -Algorithm SHA256).Hash }
-          "flyouts|$f|TQ-Flyouts.exe|$(& $h 'TQ-Flyouts.exe')`n" | Set-Content release/versions.txt -NoNewline -Encoding ascii
-          Get-Content release/versions.txt
+          $v = [regex]::Match((Get-Content TQFlyouts.bat -Raw), 'Version = "([0-9.]+)"').Groups[1].Value
+          if (-not $v) { throw 'Version number not found' }
+          $h = (Get-FileHash release\TQ-Flyouts.exe -Algorithm SHA256).Hash
+          "flyouts|$v|TQ-Flyouts.exe|$h`n" | Set-Content release\versions.txt -NoNewline -Encoding ascii
+          Get-Content release\versions.txt
           Get-ChildItem release | Format-Table Name, Length
-          "title=TQ Flyouts $f" >> $env:GITHUB_OUTPUT
-
-      - name: Open the app and photograph it
-        shell: powershell
-        run: ./tools/photograph.ps1
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: photos
-          path: photos
-          if-no-files-found: warn
+          "title=TQ Flyouts $v" >> $env:GITHUB_OUTPUT
 
       - name: Publish
         if: github.ref == 'refs/heads/main'
