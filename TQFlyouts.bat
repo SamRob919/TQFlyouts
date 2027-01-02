@@ -3509,7 +3509,7 @@ class Popup : Form
             Rectangle r = new Rectangle(box.X, box.Y + i * lineH, box.Width, lineH);
             bool current = n == now;
             if (lyrics.Timed && over == "line:" + i) Ui.Fill(g, Ui.Hover, r.X - Ui.S(4), r.Y, r.Width + Ui.S(8), r.Height, Ui.S(6));
-            Ui.Write(g, lyrics.Lines[n].Text, current ? lyricNow : lyricFont, current ? Ui.Text : (lyrics.Timed && n < now ? Ui.Track : Ui.Muted), r,
+            Ui.Write(g, lyrics.Lines[n].Text, current ? lyricNow : lyricFont, current ? Ui.Text : (lyrics.Timed && n < now ? Ui.Mix(Ui.Muted, Ui.Card, 0.35f) : Ui.Muted), r,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         }
     }
