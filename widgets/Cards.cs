@@ -8,7 +8,8 @@ namespace TQWidgets;
 // The widget's look (Adaptive Cards, which is how Windows draws widgets) and the data that fills it in.
 public static class Cards
 {
-    // Small: the size the lock screen uses. Album art, song and artist, and play/pause.
+    // Small: the size the lock screen uses. Album art, song and artist, and whether it's playing
+    // (Windows doesn't pass on button presses from the lock screen, so it has no buttons).
     public static string Small() => """
     {
       "type": "AdaptiveCard",
@@ -26,9 +27,7 @@ public static class Cards
             ] }
           ]
         },
-        { "type": "ActionSet", "spacing": "Small", "$when": "${hasSong}", "actions": [
-          { "type": "Action.Execute", "title": "${playLabel}", "verb": "playpause" }
-        ] }
+        { "type": "TextBlock", "text": "${state}", "size": "Small", "color": "Accent", "spacing": "Small", "$when": "${hasSong}" }
       ]
     }
     """;
@@ -73,6 +72,7 @@ public static class Cards
             ["artist"] = has ? s.Artist : "TQ Marketing",
             ["app"] = has ? s.App : "",
             ["playLabel"] = has && s.Playing ? "\u23F8 Pause" : "\u25B6 Play",
+            ["state"] = has && s.Playing ? "\u25B6 Playing" + (s.App != "" ? " on " + s.App : "") : "\u23F8 Paused",
             ["art"] = "data:image/jpeg;base64," + Convert.ToBase64String(artPng ?? Logo()),
             ["bg"] = "data:image/jpeg;base64," + Convert.ToBase64String(Backdrop(artPng)),
         };
