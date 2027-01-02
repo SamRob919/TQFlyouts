@@ -55,7 +55,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("TQ Marketing")]
 [assembly: AssemblyCopyright("(c) 2027 TQ Marketing")]
 [assembly: AssemblyDescription("Volume, music, brightness and battery pop-ups")]
-[assembly: AssemblyVersion("2.4.3.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
 
 static class Native
 {
@@ -972,6 +972,7 @@ class Song
     public DateTime At;              // when Position was true
     public Bitmap Art;
     public Color Tint = Color.Empty; // the album art's main colour
+    public bool ViaSpotify;          // found through the Spotify connection, not Windows
     public string Key { get { return AppId + "|" + Title + "|" + Artist; } }
     public TimeSpan Now
     {
@@ -1086,7 +1087,18 @@ static class Media
         if (pick == null)
             foreach (Song x in songs) if (x.Playing) { pick = x; break; }
         if (pick == null && songs.Count > 0) pick = songs[0];
-        if (pick != null) Art(pick);
+        // Windows doesn't know about Spotify (its "desktop overlay" is off): ask Spotify directly.
+        if (Spotify.Connected)
+        {
+            Spotify.Refresh(!Fast ? false : true);
+            Song web = Spotify.Playing;
+            if (web != null && !songs.Exists(delegate(Song x) { return x.App == "Spotify"; }))
+            {
+                songs.Insert(0, web);
+                if (pick == null || (!pick.Playing && web.Playing) || Prefer == web.AppId) pick = web;
+            }
+        }
+        if (pick != null && !pick.ViaSpotify) Art(pick);
         Song old = current;
         current = pick;
         all = songs;
@@ -1178,7 +1190,7 @@ static class Media
         x.Art = art; x.Tint = tint;
     }
     // Some apps (Spotify, YouTube) add bars round the picture; keep the middle square.
-    static Bitmap Crop(Image i)
+    public static Bitmap Crop(Image i)
     {
         int n = Math.Min(i.Width, i.Height), size = Math.Min(n, 240);
         Bitmap b = new Bitmap(size, size, PixelFormat.Format32bppArgb);
@@ -1229,22 +1241,30 @@ static class Media
             Wait(m.Invoke(s, args), typeof(bool));
         });
     }
-    public static void PlayPause(Song x) { if (x != null) { x.Position = x.Now; x.At = DateTime.UtcNow; x.Playing = !x.Playing; } Act(x, "TryTogglePlayPauseAsync", null); }
-    public static void Next(Song x) { Act(x, "TrySkipNextAsync", null); }
-    public static void Previous(Song x) { Act(x, "TrySkipPreviousAsync", null); }
+    public static void PlayPause(Song x)
+    {
+        if (x == null) return;
+        bool was = x.Playing;
+        x.Position = x.Now; x.At = DateTime.UtcNow; x.Playing = !x.Playing;
+        if (x.ViaSpotify) Spotify.Player("PUT", was ? "pause" : "play"); else Act(x, "TryTogglePlayPauseAsync", null);
+    }
+    public static void Next(Song x) { if (x != null && x.ViaSpotify) Spotify.Player("POST", "next"); else Act(x, "TrySkipNextAsync", null); }
+    public static void Previous(Song x) { if (x != null && x.ViaSpotify) Spotify.Player("POST", "previous"); else Act(x, "TrySkipPreviousAsync", null); }
     public static void Seek(Song x, TimeSpan to)
     {
         if (x == null) return;
         x.Position = to; x.At = DateTime.UtcNow;
+        if (x.ViaSpotify) { Spotify.Player("PUT", "seek?position_ms=" + (long)to.TotalMilliseconds); return; }
         Act(x, "TryChangePlaybackPositionAsync", new object[] { to.Ticks });
     }
-    public static void Pause(Song x) { Act(x, "TryPauseAsync", null); }
-    public static void Play(Song x) { Act(x, "TryPlayAsync", null); }
-    public static void SetShuffle(Song x, bool on) { if (x != null) x.Shuffle = on; Act(x, "TryChangeShuffleActiveAsync", new object[] { on }); }
+    public static void Pause(Song x) { if (x != null && x.ViaSpotify) Spotify.Player("PUT", "pause"); else Act(x, "TryPauseAsync", null); }
+    public static void Play(Song x) { if (x != null && x.ViaSpotify) Spotify.Player("PUT", "play"); else Act(x, "TryPlayAsync", null); }
+    public static void SetShuffle(Song x, bool on) { if (x != null) x.Shuffle = on; if (x != null && x.ViaSpotify) Spotify.SetShuffle(on); else Act(x, "TryChangeShuffleActiveAsync", new object[] { on }); }
     public static void SetRepeat(Song x, int mode)
     {
         if (x == null) return;
         x.Repeat = mode;
+        if (x.ViaSpotify) { Spotify.SetRepeat(mode); return; }
         Do(delegate
         {
             object s = Session(x);
@@ -1945,9 +1965,9 @@ static class Spotify
             pausedUntil = DateTime.UtcNow.AddSeconds(Math.Max(5, wait));
             return null;
         }
-        if ((code == 401 || code == 403) && (url.Contains("/player/shuffle") || url.Contains("/player/repeat")))
+        if ((code == 401 || code == 403) && method != "GET" && url.Contains("/me/player"))
         {
-            Say("For shuffle and repeat, click Disconnect, then Connect, once.");
+            Say("To control Spotify from TQ Flyouts, click Disconnect, then Connect, once.");
             return null;
         }
         if (code == 403) { Say("Spotify refused access. Check the account has Premium and made the developer app."); pausedUntil = DateTime.UtcNow.AddMinutes(10); return null; }
@@ -1959,6 +1979,69 @@ static class Spotify
     // What Spotify is playing now, and whether it's in your Liked Songs.
     public static string TrackUri, TrackName, UpNext;
     public static bool? Liked;
+    // What's playing, as a Song, for when Windows doesn't know (Spotify's desktop overlay is off).
+    public static volatile Song Playing;
+    static string artUri;
+    static Bitmap art;
+    static Color tint = Color.Empty;
+    static void Build(object now, object item)
+    {
+        if (item == null) { Playing = null; return; }
+        Song s = new Song();
+        s.ViaSpotify = true;
+        s.App = "Spotify"; s.AppId = "Spotify (your account)";
+        s.Title = Web.Text(item, "name") ?? "";
+        object[] artists = Web.At(item, "artists") as object[];
+        List<string> names = new List<string>();
+        if (artists != null) foreach (object a in artists) { string n = Web.Text(a, "name"); if (n != null) names.Add(n); }
+        if (names.Count == 0) names.Add(Web.Text(Web.At(item, "show"), "name") ?? "");
+        s.Artist = string.Join(", ", names.ToArray());
+        object playing = Web.At(now, "is_playing");
+        s.Playing = playing is bool && (bool)playing;
+        s.CanNext = s.CanPrev = s.CanSeek = s.CanPlay = s.CanShuffle = s.CanRepeat = true;
+        s.Shuffle = Shuffle; s.Repeat = Repeat;
+        object d = Web.At(item, "duration_ms"), p = Web.At(now, "progress_ms");
+        if (d != null) s.Length = TimeSpan.FromMilliseconds(Convert.ToDouble(d));
+        if (p != null) s.Position = TimeSpan.FromMilliseconds(Convert.ToDouble(p));
+        s.At = DateTime.UtcNow;
+        // the album art, fetched once per track
+        string uri = Web.Text(item, "uri");
+        if (uri != artUri)
+        {
+            artUri = uri; art = null; tint = Color.Empty;
+            try
+            {
+                object[] images = Web.At(Web.At(item, "album"), "images") as object[];
+                if (images == null) images = Web.At(item, "images") as object[];
+                string url = null; int best = int.MaxValue;
+                if (images != null)
+                    foreach (object im in images)
+                    {
+                        object w = Web.At(im, "width");
+                        int wi = w != null ? Convert.ToInt32(w) : 300;
+                        if (url == null || (wi >= 240 && wi < best)) { url = Web.Text(im, "url"); best = wi >= 240 ? wi : best; }
+                    }
+                if (url != null)
+                    using (WebClient c = new WebClient())
+                    using (MemoryStream m = new MemoryStream(c.DownloadData(url)))
+                    using (Image i = Image.FromStream(m)) { art = Media.Crop(i); tint = Colours.Main(art); }
+            }
+            catch (Exception) { art = null; }
+        }
+        s.Art = art; s.Tint = tint;
+        Playing = s;
+    }
+    // Play, pause, skip and seek through Spotify's own connection.
+    public static void Player(string method, string what)
+    {
+        ThreadPool.QueueUserWorkItem(delegate
+        {
+            Call(method, "https://api.spotify.com/v1/me/player/" + what);
+            Thread.Sleep(350);
+            lastLook = DateTime.MinValue;
+            Refresh(true);
+        });
+    }
     public static bool Shuffle;
     public static int Repeat;
     public static void SetShuffle(bool on)
@@ -1976,7 +2059,7 @@ static class Spotify
     static int looking;
     public static void Refresh(bool soon)
     {
-        if (!Connected || (DateTime.UtcNow - lastLook).TotalSeconds < (soon ? 1 : 5)) return;
+        if (!Connected || (DateTime.UtcNow - lastLook).TotalSeconds < (soon ? 2 : 5)) return;
         if (Interlocked.Exchange(ref looking, 1) == 1) return;
         lastLook = DateTime.UtcNow;
         ThreadPool.QueueUserWorkItem(delegate
@@ -1990,9 +2073,10 @@ static class Spotify
                 if (rp != null) Repeat = rp == "track" ? 1 : rp == "context" ? 2 : 0;
                 object item = Web.At(now, "item");
                 string uri = Web.Text(item, "uri");
+                Build(now, item);
                 string changedFrom = TrackUri;
                 TrackUri = uri; TrackName = Web.Text(item, "name");
-                if (uri == null) { Liked = null; UpNext = null; return; }
+                if (uri == null) { Liked = null; UpNext = null; Playing = null; return; }
                 bool l;
                 if (liked.TryGetValue(uri, out l)) Liked = l;
                 else
@@ -3341,7 +3425,7 @@ static class Updates
 
 static class About
 {
-    public const string Version = "2.4.3", Website = "https://tq-marketing.co.uk";
+    public const string Version = "2.5.0", Website = "https://tq-marketing.co.uk";
     public const string Licences =
         "TQ Flyouts\r\n(c) 2027 TQ Marketing\r\n\r\n" +
         "It includes these open-source parts:\r\n\r\n" +
@@ -4590,6 +4674,7 @@ class SettingsForm : Form
             new Hero(),
             new Note("Volume, music, brightness, microphone and battery pop-ups for Windows, in the TQ Marketing style.", 14, false, true),
             Titled("What's new",
+                new InfoRow(Icons.Play, "Works with Spotify even when its desktop overlay is off", ""),
                 new InfoRow(Icons.Play, "Music widget for the desktop and a karaoke lyrics bar", ""),
                 new InfoRow(Icons.Sparkle, "Compact pill, moving album glow, volume meter, TQ edition", ""),
                 new InfoRow(Icons.Play, "Shuffle and repeat on the music card", ""),
@@ -4842,8 +4927,8 @@ static class NowPlaying
     {
         try
         {
-            bool on = Settings.LockMusic && s != null && s.Playing && s.Title != "";
-            string k = on ? s.Key : "";
+            bool on = Settings.LockMusic && s != null && s.Title != "";
+            string k = on ? s.Key + "|" + s.Playing + "|" + (s.Art != null) : "";
             // write when the song or play/pause changes, and once a minute while playing so the lock screen knows it's current
             if (!force && k == key && on == playing && !(on && unchecked(Environment.TickCount - written) > 60000)) return;
             bool changed = k != key || on != playing;
@@ -4854,7 +4939,7 @@ static class NowPlaying
             {
                 if (s.Art != null && artFor != s.Key) { s.Art.Save(Png, ImageFormat.Png); artFor = s.Key; }
                 else if (s.Art == null) { try { File.Delete(Png); } catch (Exception) { } artFor = null; }
-                File.WriteAllText(Txt, "PLAYING|1\r\nTITLE|" + Clean(s.Title) + "\r\nARTIST|" + Clean(s.Artist) + "\r\nAPP|" + Clean(s.App) +
+                File.WriteAllText(Txt, "PLAYING|" + (s.Playing ? "1" : "0") + "\r\nTITLE|" + Clean(s.Title) + "\r\nARTIST|" + Clean(s.Artist) + "\r\nAPP|" + Clean(s.App) +
                     "\r\nTIME|" + DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss") + "\r\nART|" + (s.Art != null ? "1" : "0") + "\r\n", new UTF8Encoding(false));
             }
             // while the laptop is locked, redraw the lock screen straight away when the song changes
@@ -4895,6 +4980,13 @@ class Link : NativeWindow
             if (w == ShowBrightness) m.Result = new IntPtr(Brightness != null && Brightness() ? 1 : 0);
             else if (w == ToggleMeeting) { bool on = !Meeting.On; m.Result = new IntPtr(on ? 2 : 1); if (Toggle != null) Toggle(); }
             else if (w == IsMeeting) m.Result = new IntPtr(Meeting.On ? 2 : 1);
+            else if (w >= 4 && w <= 6 && Media.Current != null)
+            {
+                // the TQ Now playing widget's buttons, when it's showing what TQ Flyouts found
+                Song s = Media.Current;
+                if (w == 4) Media.PlayPause(s); else if (w == 5) Media.Next(s); else Media.Previous(s);
+                m.Result = new IntPtr(1);
+            }
             else m.Result = IntPtr.Zero;
             return;
         }
