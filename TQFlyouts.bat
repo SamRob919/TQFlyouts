@@ -55,7 +55,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("TQ Marketing")]
 [assembly: AssemblyCopyright("(c) 2027 TQ Marketing")]
 [assembly: AssemblyDescription("Volume, music, brightness and battery pop-ups")]
-[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.2.1.0")]
 
 static class Native
 {
@@ -133,6 +133,8 @@ static class Native
     public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")]
     public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")]
+    public static extern bool AllowSetForegroundWindow(int pid);   // lets the copy already running come to the front
     [DllImport("user32.dll")]
     public static extern bool DestroyIcon(IntPtr h);
     [DllImport("dwmapi.dll")]
@@ -2868,7 +2870,7 @@ static class Updates
 
 static class About
 {
-    public const string Version = "2.2.0", Website = "https://tq-marketing.co.uk";
+    public const string Version = "2.2.1", Website = "https://tq-marketing.co.uk";
     public const string Licences =
         "TQ Flyouts\r\n(c) 2027 TQ Marketing\r\n\r\n" +
         "It includes these open-source parts:\r\n\r\n" +
@@ -3957,6 +3959,9 @@ class SettingsForm : Form
         }
         OutputText();
         SpotifyNow();
+        // Windows only lets the app you clicked come to the front, so jump above everything for a moment.
+        TopMost = true;
+        TopMost = false;
         Activate();
         Native.SetForegroundWindow(Handle);
     }
@@ -4331,7 +4336,7 @@ class App
         using (EventWaitHandle show = new EventWaitHandle(false, EventResetMode.AutoReset, "TQFlyouts_Show"))
         using (EventWaitHandle quit = new EventWaitHandle(false, EventResetMode.AutoReset, "TQFlyouts_Quit"))
         {
-            if (!first) { if (arg != "/tray") show.Set(); return; }   // already running
+            if (!first) { if (arg != "/tray") { Native.AllowSetForegroundWindow(-1); show.Set(); } return; }   // already running
             Settings.Load();
             bool fresh = Installer.Fresh;
             if (arg == "/setup" || fresh) Installer.Register(fresh);
