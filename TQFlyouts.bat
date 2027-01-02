@@ -55,7 +55,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("TQ Marketing")]
 [assembly: AssemblyCopyright("(c) 2027 TQ Marketing")]
 [assembly: AssemblyDescription("Volume, music, brightness and battery pop-ups")]
-[assembly: AssemblyVersion("2.0.1.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
 
 static class Native
 {
@@ -572,7 +572,8 @@ static class Media
     static readonly AutoResetEvent wake = new AutoResetEvent(false);
     static volatile Song current;
     static volatile List<Song> all = new List<Song>();
-    public static volatile bool Fast;   // look more often while the pop-up is open
+    public static volatile bool Fast;
+    public static volatile string Prefer;   // the app picked on the pop-up's tabs   // look more often while the pop-up is open
     public static Action Changed;       // called on the background thread
     public static bool Works = true;
     static string artFor;
@@ -656,6 +657,11 @@ static class Media
                 songs.Add(x);
                 if (chosen != null && Equals(Get(s, "SourceAppUserModelId"), Get(chosen, "SourceAppUserModelId"))) pick = x;
             }
+        if (Prefer != null)
+        {
+            Song p = songs.Find(delegate(Song x) { return x.AppId == Prefer; });
+            if (p != null) pick = p; else Prefer = null;   // that app has stopped
+        }
         if (pick == null)
             foreach (Song x in songs) if (x.Playing) { pick = x; break; }
         if (pick == null && songs.Count > 0) pick = songs[0];
@@ -1047,6 +1053,61 @@ class KeyWatch
             int vk = Marshal.ReadInt32(l);
             if ((vk >= 0xAD && vk <= 0xB3) || vk == 0x14 || vk == 0x90 || vk == 0x91)
                 if (Pressed != null) try { Pressed(vk); } catch (Exception) { }
+        }
+        return Native.CallNextHookEx(hook, code, w, l);
+    }
+}
+
+// Scrolling over the tray icon changes the volume. Windows doesn't tell a tray icon about the wheel,
+// so the pointer's wheel is watched, and only used when it's over the icon.
+class TrayWheel
+{
+    [StructLayout(LayoutKind.Sequential)]
+    struct Id { public uint Size; public IntPtr Window; public uint Number; public Guid Item; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct Box { public int Left, Top, Right, Bottom; }
+    [DllImport("shell32.dll")]
+    static extern int Shell_NotifyIconGetRect(ref Id id, out Box box);
+
+    readonly Native.HookProc proc;
+    IntPtr hook;
+    readonly NotifyIcon icon;
+    Rectangle where = Rectangle.Empty;
+    public Action<int> Scrolled;   // +1 up, -1 down; called on the UI thread's hook
+    public TrayWheel(NotifyIcon i) { icon = i; proc = OnMouse; }
+    public void Start()
+    {
+        using (Process p = Process.GetCurrentProcess()) using (ProcessModule m = p.MainModule)
+            hook = Native.SetWindowsHookEx(14, proc, Native.GetModuleHandle(m.ModuleName), 0);   // WH_MOUSE_LL
+    }
+    public void Stop() { if (hook != IntPtr.Zero) Native.UnhookWindowsHookEx(hook); hook = IntPtr.Zero; }
+    // Where the icon is now (it moves when other icons come and go, or it's in the hidden icons).
+    public void Look()
+    {
+        try
+        {
+            BindingFlags f = BindingFlags.NonPublic | BindingFlags.Instance;
+            NativeWindow w = (NativeWindow)typeof(NotifyIcon).GetField("window", f).GetValue(icon);
+            Id id = new Id();
+            id.Size = (uint)Marshal.SizeOf(typeof(Id));
+            id.Window = w.Handle;
+            id.Number = (uint)(int)typeof(NotifyIcon).GetField("id", f).GetValue(icon);
+            Box b;
+            where = Shell_NotifyIconGetRect(ref id, out b) == 0 ? Rectangle.FromLTRB(b.Left, b.Top, b.Right, b.Bottom) : Rectangle.Empty;
+        }
+        catch (Exception) { where = Rectangle.Empty; }
+    }
+    IntPtr OnMouse(int code, IntPtr w, IntPtr l)
+    {
+        if (code >= 0 && w.ToInt32() == 0x20A && !where.IsEmpty)
+        {
+            Point p = new Point(Marshal.ReadInt32(l), Marshal.ReadInt32(l, 4));
+            if (where.Contains(p))
+            {
+                short delta = (short)(Marshal.ReadInt32(l, 8) >> 16);
+                if (Scrolled != null) try { Scrolled(delta > 0 ? 1 : -1); } catch (Exception) { }
+                return new IntPtr(1);   // used here, so nothing else scrolls
+            }
         }
         return Native.CallNextHookEx(hook, code, w, l);
     }
@@ -2807,7 +2868,7 @@ static class Updates
 
 static class About
 {
-    public const string Version = "2.0.1", Website = "https://tq-marketing.co.uk";
+    public const string Version = "2.1.0", Website = "https://tq-marketing.co.uk";
     public const string Licences =
         "TQ Flyouts\r\n(c) 2027 TQ Marketing\r\n\r\n" +
         "It includes these open-source parts:\r\n\r\n" +
@@ -3133,7 +3194,7 @@ class Popup : Form
         // Volume and music
         float v = Sound.Volume;
         bool muted = Sound.Muted;
-        y = Row(g, y, muted ? Icons2.SpeakerOff : Icons.Speaker, "vol", v, Sound.HasSpeakers ? ((int)Math.Round(v * 100)).ToString() : "", "mute");
+        y = Row(g, y, muted ? Icons2.SpeakerOff : Icons.Speaker, "vol", v, !Sound.HasSpeakers ? "" : muted ? "Muted" : ((int)Math.Round(v * 100)).ToString(), "mute");
         // The speakers' name (click to switch) and the apps list.
         int rh = Ui.S(28);
         string name = Sound.DeviceName;
@@ -3175,12 +3236,16 @@ class Popup : Form
             {
                 if (g != null) Ui.Write(g, apps[i].Name, tiny, Ui.Muted, new Rectangle(p, y, w - p * 2, Ui.S(18)), TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
                 y += Ui.S(16);
-                y = Row(g, y - Ui.S(4), apps[i].Muted ? Icons2.SpeakerOff : Icons.Speaker, "app:" + i, apps[i].Volume, ((int)Math.Round(apps[i].Volume * 100)).ToString(), "amute:" + i) - Ui.S(4);
+                y = Row(g, y - Ui.S(4), apps[i].Muted ? Icons2.SpeakerOff : Icons.Speaker, "app:" + i, apps[i].Volume, apps[i].Muted ? "Muted" : ((int)Math.Round(apps[i].Volume * 100)).ToString(), "amute:" + i) - Ui.S(4);
             }
             if (apps.Count == 0) { if (g != null) Ui.Write(g, "No apps are playing sound", small, Ui.Muted, new Rectangle(p, y, w - p * 2, Ui.S(30)), TextFormatFlags.Left); y += Ui.S(30); }
             y += Ui.S(6);
         }
-        if (song != null && !(Meeting.On && Settings.HideInMeetings)) y = Card(g, y + Ui.S(2), w);
+        if (song != null && !(Meeting.On && Settings.HideInMeetings))
+        {
+            y = Tabs(g, y, w);
+            y = Card(g, y + Ui.S(2), w);
+        }
         return y + Ui.S(8);
     }
     // The bar along the top: settings and position on the left, a handle to drag it by, pin and close on the right.
@@ -3227,13 +3292,16 @@ class Popup : Form
         {
             if (iconId != null && over == iconId) Ui.Fill(g, Ui.Hover, ir.X, ir.Y, ir.Width, ir.Height, Ui.S(8));
             Icons.Draw(g, icon, Ui.Text, p + Ui.S(12), y + h / 2f, Ui.S(20));
+            bool off = text == "Muted";
+            Color fill = off ? Ui.Muted : Accent;
             float t = Ui.S(4), ty = y + (h - t) / 2f, v = Math.Max(0, Math.Min(1, value));
             Ui.Fill(g, Ui.Track, track.X, ty, track.Width, t, t / 2);
-            Ui.Fill(g, Accent, track.X, ty, track.Width * v, t, t / 2);
+            Ui.Fill(g, off ? Ui.Mix(Ui.Track, Ui.Muted, 0.35f) : Accent, track.X, ty, track.Width * v, t, t / 2);
             float k = Ui.S(drag == id || over == id ? 16 : 14);
-            using (SolidBrush b = new SolidBrush(Accent)) g.FillEllipse(b, track.X + track.Width * v - k / 2, y + h / 2f - k / 2, k, k);
+            using (SolidBrush b = new SolidBrush(fill)) g.FillEllipse(b, track.X + track.Width * v - k / 2, y + h / 2f - k / 2, k, k);
             using (SolidBrush b = new SolidBrush(Ui.Card)) g.FillEllipse(b, track.X + track.Width * v - k / 4, y + h / 2f - k / 4, k / 2, k / 2);
-            Ui.Write(g, text, number, Ui.Text, new Rectangle(w - p - Ui.S(38), y, Ui.S(38), h), TextFormatFlags.Right);
+            if (off) Ui.Write(g, text, small, Ui.Muted, new Rectangle(w - p - Ui.S(46), y, Ui.S(46), h), TextFormatFlags.Right);
+            else Ui.Write(g, text, number, Ui.Text, new Rectangle(w - p - Ui.S(38), y, Ui.S(38), h), TextFormatFlags.Right);
         }
         return y + h;
     }
@@ -3317,6 +3385,36 @@ class Popup : Form
             y += lineH * lines;
         }
         return top + h + Ui.S(2);
+    }
+    // When more than one app is playing, a tab for each, to choose which the card shows.
+    List<Song> tabs = new List<Song>();
+    public List<Song> DemoTabs;   // for the self-test pictures
+    int Tabs(Graphics g, int y, int w)
+    {
+        tabs = DemoTabs ?? Media.All;
+        if (tabs.Count < 2) return y;
+        int x = Ui.S(10), h = Ui.S(28);
+        Dictionary<string, int> seen = new Dictionary<string, int>();
+        for (int i = 0; i < tabs.Count && i < 5; i++)
+        {
+            string name = tabs[i].App == "" ? "App" : tabs[i].App;
+            int n;
+            seen[name] = seen.TryGetValue(name, out n) ? n + 1 : 1;
+            if (seen[name] > 1) name += " " + seen[name];
+            int tw = Math.Min(Ui.S(130), TextRenderer.MeasureText(name, tiny).Width + Ui.S(22));
+            if (x + tw > w - Ui.S(10)) break;
+            Rectangle r = new Rectangle(x, y + Ui.S(2), tw, h - Ui.S(4));
+            bool on = song != null && tabs[i].AppId == song.AppId;
+            hits.Add(new Hit(r, "tab:" + i));
+            if (g != null)
+            {
+                Ui.Fill(g, on ? Ui.Mix(Ui.Card, Accent, 0.25f) : over == "tab:" + i ? Ui.Hover : Ui.Back, r.X, r.Y, r.Width, r.Height, r.Height / 2f);
+                if (tabs[i].Playing) using (SolidBrush b = new SolidBrush(on ? Accent : Ui.Muted)) g.FillEllipse(b, r.X + Ui.S(9), r.Y + r.Height / 2f - Ui.S(2.5), Ui.S(5), Ui.S(5));
+                Ui.Write(g, name, tiny, on ? Ui.Text : Ui.Muted, new Rectangle(r.X + Ui.S(16), r.Y, r.Width - Ui.S(20), r.Height), TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+            }
+            x += tw + Ui.S(6);
+        }
+        return y + h + Ui.S(2);
     }
     void Button(Graphics g, Rectangle r, string id, string icon, bool enabled, bool mirror, float size)
     {
@@ -3413,6 +3511,19 @@ class Popup : Form
     }
     protected override void OnMouseUp(MouseEventArgs e)
     {
+        if (e.Button == MouseButtons.Middle)
+        {
+            string at = At(e.Location);
+            if (at != null && (at.StartsWith("app:") || at.StartsWith("amute:")))
+            {
+                int i = int.Parse(at.Substring(at.IndexOf(':') + 1));
+                if (i < apps.Count) apps[i].Mute(!apps[i].Muted);
+            }
+            else if (kind == Kinds.Volume) Sound.Muted = !Sound.Muted;
+            hideAt = Environment.TickCount + Settings.Timeout;
+            Invalidate();
+            return;
+        }
         if (moving)
         {
             moving = false; Capture = false; Cursor = Cursors.Default;
@@ -3459,6 +3570,11 @@ class Popup : Form
             }
             m.Show(this, new Point(Ui.S(40), Ui.S(38)));
             return;
+        }
+        if (id.StartsWith("tab:"))
+        {
+            int i = int.Parse(id.Substring(4));
+            if (i < tabs.Count) { Media.Prefer = tabs[i].AppId; song = tabs[i]; lyricTop = 0; lyrics = null; Media.Poke(); }
         }
         if (id == "mute") Sound.Muted = !Sound.Muted;
         else if (id == "devices") { devicesOpen = !devicesOpen; appsOpen = false; if (devicesOpen) devices = Sound.Outputs(); }
@@ -3635,7 +3751,8 @@ class SettingsForm : Form
             Titled("Shortcuts",
                 new InfoRow(Icons.Keyboard, "Ctrl + Alt + M", "Show the volume and music pop-up"),
                 new InfoRow(Icons.Keyboard, "Ctrl + Alt + L", "Meeting mode on or off"),
-                new InfoRow(Icons.Speaker, "Scroll on the pop-up", "Changes the volume"),
+                new InfoRow(Icons.Speaker, "Scroll on the pop-up or the tray icon", "Changes the volume"),
+                new InfoRow(Icons.Speaker, "Middle-click the pop-up", "Mute or unmute"),
                 new InfoRow(Icons.Speaker, "Click the speakers' name", "Switch speakers or headphones"))));
         Add(new PageView(Icons.Screenshot, "Pop-ups",
             Titled("Show a pop-up for",
@@ -3673,6 +3790,8 @@ class SettingsForm : Form
             new Hero(),
             new Note("Volume, music, brightness, microphone and battery pop-ups for Windows, in the TQ Marketing style.", 14, false, true),
             Titled("What's new",
+                new InfoRow(Icons.Speaker, "Scroll on the tray icon to change the volume", ""),
+                new InfoRow(Icons.Play, "Tabs when more than one app is playing", ""),
                 new InfoRow(Icons.Sparkle, "Rebuilt from scratch: lighter and quicker", ""),
                 new InfoRow(Icons.Settings, "Same look as EdgeSwipe and TQ Shelf", ""),
                 new InfoRow(Icons.Play, "Music card with album colours, lyrics and seek bar", ""),
@@ -3947,6 +4066,7 @@ class App
     int lastVolumeKey = -100000, lastBright = -100000, lastOsd = -100000, lastEdge = -100000;
     bool airplane, plugged;
     readonly ToolStripMenuItem meetingItem;
+    TrayWheel wheel;
 
     public App()
     {
@@ -4023,7 +4143,7 @@ class App
             ticks++;
             bool a = Power.Airplane;
             if (a != airplane) { airplane = a; if (Settings.Airplane) Show(Popup.Kinds.Note, false, Icons2.Plane, a ? "Airplane mode on" : "Airplane mode off", false); }
-            if (ticks % 2 == 0) Meeting.Tick();
+            if (ticks % 2 == 0) { Meeting.Tick(); if (wheel != null) wheel.Look(); }
             if (ticks % 5 == 0) { WindowsPopup.Check(); CheckPower(); }
         };
         slow.Start();
@@ -4039,6 +4159,26 @@ class App
         tray.Text = "TQ Flyouts";
         tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) ShowWindow(); };
         tray.Visible = true;
+        // Hover: the volume and what's playing. Scroll: change the volume.
+        tray.MouseMove += delegate
+        {
+            string t = "TQ Flyouts · " + (Sound.Muted ? "Muted" : "Volume " + (int)Math.Round(Sound.Volume * 100) + "%");
+            Song s = Media.Current;
+            if (s != null && s.Title != "") t += "\n" + (s.Playing ? "▶ " : "") + s.Title + (s.Artist != "" ? " · " + s.Artist : "");
+            tray.Text = t.Length > 63 ? t.Substring(0, 62) + "…" : t;
+        };
+        wheel = new TrayWheel(tray);
+        wheel.Scrolled = delegate(int step)
+        {
+            Later(delegate
+            {
+                if (Sound.Muted && step > 0) Sound.Muted = false;
+                Sound.Volume = (float)Math.Round(Sound.Volume * 50 + step) / 50f;
+                Show(Popup.Kinds.Volume, true);
+            });
+        };
+        wheel.Start();
+        wheel.Look();
 
         Updates.Changed = delegate(bool found)
         {
@@ -4107,6 +4247,7 @@ class App
     {
         tray.Visible = false;
         keys.Stop();
+        if (wheel != null) wheel.Stop();
         WindowsPopup.Stop();
         if (Meeting.On) Meeting.Stop(true);
         Settings.Save();
@@ -4303,6 +4444,23 @@ static class SelfTest
         }
         Check("picture: volume and music", delegate { return Picture(folder, "popup-music", Popup.Kinds.Volume, s, null, false, null); });
         Check("picture: lyrics open", delegate { Settings.LyricsOpen = true; string r = Picture(folder, "popup-lyrics", Popup.Kinds.Volume, s, words, false, null); Settings.LyricsOpen = false; return r; });
+        Check("picture: two apps playing", delegate
+        {
+            Song yt = new Song(); yt.Title = "Team talk: Saturday targets"; yt.Artist = "TQ Marketing"; yt.App = "Google Chrome"; yt.AppId = "Chrome"; yt.Playing = false;
+            demoTabs = new List<Song>(new Song[] { s, yt });
+            string r = Picture(folder, "popup-tabs", Popup.Kinds.Volume, s, null, false, null);
+            demoTabs = null;
+            return r;
+        });
+        Check("tray icon position", delegate
+        {
+            NotifyIcon n = new NotifyIcon();
+            n.Icon = Ui.LogoIcon(16); n.Visible = true;
+            TrayWheel t = new TrayWheel(n);
+            t.Look();
+            n.Visible = false; n.Dispose();
+            return "ok";
+        });
         Check("picture: switching speakers", delegate { return Picture(folder, "popup-speakers", Popup.Kinds.Volume, null, null, false, fake); });
         Check("picture: brightness", delegate { Bright.Set(70); return Picture(folder, "popup-brightness", Popup.Kinds.Brightness, null, null, false, null); });
         Check("picture: caps lock", delegate { return Picture(folder, "popup-capslock", Popup.Kinds.Note, null, null, false, null); });
@@ -4353,6 +4511,7 @@ static class SelfTest
     [DllImport("user32.dll")]
     static extern IntPtr SendMessageTimeout(IntPtr h, int m, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr result);
 
+    static List<Song> demoTabs;
     static string Picture(string folder, string name, Popup.Kinds k, Song s, Lyrics l, bool charging, List<SoundDevice> devices)
     {
         Popup p = new Popup();   // kept, not disposed: its fade may still be running
@@ -4364,6 +4523,7 @@ static class SelfTest
                 if (charging) p.ShowNote(null, "Charging \u00B7 64%", 64, true); else p.ShowNote(Icons.Keyboard, "Caps Lock on", -1, false);
                 p.Hide();
             }
+            p.DemoTabs = demoTabs;
             p.Demo(k, s, l, devices);
             using (Bitmap b = new Bitmap(p.Width, p.Height))
             {
