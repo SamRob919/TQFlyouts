@@ -55,7 +55,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("TQ Marketing")]
 [assembly: AssemblyCopyright("(c) 2027 TQ Marketing")]
 [assembly: AssemblyDescription("Volume, music, brightness and battery pop-ups")]
-[assembly: AssemblyVersion("2.4.1.0")]
+[assembly: AssemblyVersion("2.4.2.0")]
 
 static class Native
 {
@@ -3336,7 +3336,7 @@ static class Updates
 
 static class About
 {
-    public const string Version = "2.4.1", Website = "https://tq-marketing.co.uk";
+    public const string Version = "2.4.2", Website = "https://tq-marketing.co.uk";
     public const string Licences =
         "TQ Flyouts\r\n(c) 2027 TQ Marketing\r\n\r\n" +
         "It includes these open-source parts:\r\n\r\n" +
@@ -4361,14 +4361,31 @@ class LyricsBar : Form
     }
     public void Start() { tick.Start(); Step(); }
     public void Stop() { tick.Stop(); Hide(); }
+    string songKey;
+    int songSince;
     void Step()
     {
         Song s = Media.Current;
-        Lyrics l = s != null && s.Title != "" ? LyricsLookup.For(s) : null;
-        int i = l != null ? l.Index(s.Now) : -1;
-        bool show = Settings.LyricsBar && s != null && s.Playing && l != null && l.Timed && l.Lines.Count > 0 && !(Settings.HideFullScreen && Native.FullScreen() && false);
-        if (!show) { if (Visible) Hide(); return; }
-        string a = i >= 0 ? l.Lines[i].Text : "\u266A", b = i + 1 < l.Lines.Count ? l.Lines[i + 1].Text : "";
+        if (!Settings.LyricsBar || s == null || !s.Playing || s.Title == "") { if (Visible) Hide(); return; }
+        if (s.Key != songKey) { songKey = s.Key; songSince = Environment.TickCount; }
+        Lyrics l = LyricsLookup.For(s);
+        string a, b;
+        if (l == null) { a = s.Title; b = "Looking for the words..."; }
+        else if (l.Lines.Count == 0)
+        {
+            // nothing found: say so for a few seconds, then get out of the way
+            if (unchecked(Environment.TickCount - songSince) > 8000) { if (Visible) Hide(); return; }
+            a = s.Title; b = l.Instrumental ? "\u266A Instrumental" : "No lyrics found for this song";
+        }
+        else
+        {
+            int i;
+            if (l.Timed) i = l.Index(s.Now);
+            else i = s.Length > TimeSpan.Zero ? (int)(s.Now.TotalSeconds / s.Length.TotalSeconds * l.Lines.Count) : 0;   // no timings: spread the lines over the song
+            i = Math.Min(i, l.Lines.Count - 1);
+            a = i >= 0 ? l.Lines[i].Text : "\u266A " + s.Title;
+            b = i + 1 < l.Lines.Count ? l.Lines[i + 1].Text : "";
+        }
         accent = Settings.AlbumColours && s.Tint != Color.Empty ? s.Tint : Ui.Accent;
         Rectangle wa = Screen.PrimaryScreen.WorkingArea;
         Size want = new Size(Math.Min(Ui.S(1000), wa.Width - Ui.S(120)), Ui.S(96));
