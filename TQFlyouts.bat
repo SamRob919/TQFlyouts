@@ -55,7 +55,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("TQ Marketing")]
 [assembly: AssemblyCopyright("(c) 2027 TQ Marketing")]
 [assembly: AssemblyDescription("Volume, music, brightness and battery pop-ups")]
-[assembly: AssemblyVersion("2.4.2.0")]
+[assembly: AssemblyVersion("2.4.3.0")]
 
 static class Native
 {
@@ -2037,7 +2037,7 @@ static class Settings
     const string Key = @"Software\TQFlyouts";
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public static bool Volume = true, Brightness = true, Airplane = true, LockKeys = true, Battery = true, MicPopup = true;
-    public static bool TopBar = true, Compact, MovingGlow = true, Meter = true, TqEdition, LyricsBar, Widget;
+    public static bool TopBar = true, Compact, MovingGlow = true, Meter = true, TqEdition, LyricsBar, Widget, LockMusic = true;
     public static int WidgetX = -1, WidgetY = -1;
     public static int CustomX = -1, CustomY = -1;
     public static bool AlbumColours = true, Lyrics = true, LyricsOpen, LargeLyrics, HideFullScreen = true, Shortcut = true;
@@ -2062,7 +2062,7 @@ static class Settings
             Place = I(k, "Place", 0, 0, 6); TopBar = B(k, "TopBar", true);
             CustomX = I(k, "CustomX", -1, -100000, 100000); CustomY = I(k, "CustomY", -1, -100000, 100000);
             Compact = B(k, "Compact", false); MovingGlow = B(k, "MovingGlow", true); Meter = B(k, "Meter", true); TqEdition = B(k, "TqEdition", false);
-            LyricsBar = B(k, "LyricsBar", false); Widget = B(k, "Widget", false);
+            LyricsBar = B(k, "LyricsBar", false); Widget = B(k, "Widget", false); LockMusic = B(k, "LockMusic", true);
             WidgetX = I(k, "WidgetX", -1, -100000, 100000); WidgetY = I(k, "WidgetY", -1, -100000, 100000); Timeout = I(k, "Timeout", 3000, 1000, 20000);
             WindowW = I(k, "AppW", 780, 400, 4000); WindowH = I(k, "AppH", 620, 420, 4000);
             MeetingOutput = k.GetValue("MeetingOutput") as string ?? "";
@@ -2087,7 +2087,7 @@ static class Settings
             k.SetValue("MeetingShortcut", MeetingShortcut ? 1 : 0);
             k.SetValue("Place", Place); k.SetValue("TopBar", TopBar ? 1 : 0); k.SetValue("CustomX", CustomX); k.SetValue("CustomY", CustomY);
             k.SetValue("Compact", Compact ? 1 : 0); k.SetValue("MovingGlow", MovingGlow ? 1 : 0); k.SetValue("Meter", Meter ? 1 : 0); k.SetValue("TqEdition", TqEdition ? 1 : 0);
-            k.SetValue("LyricsBar", LyricsBar ? 1 : 0); k.SetValue("Widget", Widget ? 1 : 0); k.SetValue("WidgetX", WidgetX); k.SetValue("WidgetY", WidgetY); k.SetValue("Timeout", Timeout); k.SetValue("AppW", WindowW); k.SetValue("AppH", WindowH);
+            k.SetValue("LyricsBar", LyricsBar ? 1 : 0); k.SetValue("Widget", Widget ? 1 : 0); k.SetValue("LockMusic", LockMusic ? 1 : 0); k.SetValue("WidgetX", WidgetX); k.SetValue("WidgetY", WidgetY); k.SetValue("Timeout", Timeout); k.SetValue("AppW", WindowW); k.SetValue("AppH", WindowH);
             k.SetValue("MeetingOutput", MeetingOutput ?? "");
             k.SetValue("SpotifyId", Spotify.ClientId ?? "");
             k.SetValue("SpotifyToken", Spotify.SavedToken);
@@ -3308,6 +3308,10 @@ static class Updates
         string fresh = Exe + ".new", old = Exe + ".old";
         try
         {
+            // Look again first: a newer version may have come out since the last check.
+            string[] latest;
+            using (WebClient c = new WebClient()) latest = Find(c.DownloadString(Base + "versions.txt"));
+            if (latest != null) { version = latest[1]; file = latest[2]; hash = latest[3]; }
             Say("Downloading version " + version + "...");
             using (WebClient c = new WebClient()) c.DownloadFile(Base + file, fresh);
             string actual;
@@ -3328,6 +3332,7 @@ static class Updates
         catch (Exception)
         {
             try { File.Delete(fresh); } catch (Exception) { }
+            version = null;   // check from scratch next time
             Say("Update failed. Try again");
         }
         finally { busy = 0; }
@@ -3336,7 +3341,7 @@ static class Updates
 
 static class About
 {
-    public const string Version = "2.4.2", Website = "https://tq-marketing.co.uk";
+    public const string Version = "2.4.3", Website = "https://tq-marketing.co.uk";
     public const string Licences =
         "TQ Flyouts\r\n(c) 2027 TQ Marketing\r\n\r\n" +
         "It includes these open-source parts:\r\n\r\n" +
@@ -4564,7 +4569,8 @@ class SettingsForm : Form
                 T(Icons2.Words, "Lyrics button on the music card", Settings.Lyrics, delegate(bool b) { Settings.Lyrics = b; }),
                 T(Icons2.Words, "Large lyrics", Settings.LargeLyrics, delegate(bool b) { Settings.LargeLyrics = b; }),
                 T(Icons2.Words, "Lyrics bar along the bottom of the screen, like karaoke", Settings.LyricsBar, delegate(bool b) { Settings.LyricsBar = b; if (Extras != null) Extras(); }),
-                T(Icons.Play, "Music widget on the desktop (drag it where you like)", Settings.Widget, delegate(bool b) { Settings.Widget = b; if (Extras != null) Extras(); })),
+                T(Icons.Play, "Music widget on the desktop (drag it where you like)", Settings.Widget, delegate(bool b) { Settings.Widget = b; if (Extras != null) Extras(); }),
+                T(Icons.Lock, "Show what's playing on the TQ lock screen", Settings.LockMusic, delegate(bool b) { Settings.LockMusic = b; NowPlaying.Save(Media.Current, true); })),
             new Note("Lyrics come from LRCLIB, a free lyrics library. Click a line to jump to it.", 12, false, true),
             Titled("Spotify: Like button and Up next", spotifyState, id, connect, dashboard, copy),
             new Note("Needs Spotify Premium. 1) Open the Spotify developer dashboard and create an app with the same Spotify account. 2) Add the redirect URI above. 3) Tick Web API. 4) Paste the app's Client ID here and click Connect.", 12, false, true)));
@@ -4822,6 +4828,49 @@ static class Installer
     }
 }
 
+// What's playing, saved for the TQ lock screen (Documents > Rainmeter > Skins > TQ > @Resources > LockScreen).
+// now-playing.txt and now-playing.png in TQ Flyouts' folder. The lock screen only shows it while music is playing.
+static class NowPlaying
+{
+    static string key, artFor;
+    static bool playing;
+    static int written = -100000, ran = -100000;
+    public static bool Locked;
+    static string Txt { get { return Path.Combine(Installer.Dir, "now-playing.txt"); } }
+    static string Png { get { return Path.Combine(Installer.Dir, "now-playing.png"); } }
+    public static void Save(Song s, bool force)
+    {
+        try
+        {
+            bool on = Settings.LockMusic && s != null && s.Playing && s.Title != "";
+            string k = on ? s.Key : "";
+            // write when the song or play/pause changes, and once a minute while playing so the lock screen knows it's current
+            if (!force && k == key && on == playing && !(on && unchecked(Environment.TickCount - written) > 60000)) return;
+            bool changed = k != key || on != playing;
+            key = k; playing = on; written = Environment.TickCount;
+            Directory.CreateDirectory(Installer.Dir);
+            if (!on) { File.WriteAllText(Txt, "PLAYING|0\r\n", new UTF8Encoding(false)); }
+            else
+            {
+                if (s.Art != null && artFor != s.Key) { s.Art.Save(Png, ImageFormat.Png); artFor = s.Key; }
+                else if (s.Art == null) { try { File.Delete(Png); } catch (Exception) { } artFor = null; }
+                File.WriteAllText(Txt, "PLAYING|1\r\nTITLE|" + Clean(s.Title) + "\r\nARTIST|" + Clean(s.Artist) + "\r\nAPP|" + Clean(s.App) +
+                    "\r\nTIME|" + DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss") + "\r\nART|" + (s.Art != null ? "1" : "0") + "\r\n", new UTF8Encoding(false));
+            }
+            // while the laptop is locked, redraw the lock screen straight away when the song changes
+            if (changed && Locked && unchecked(Environment.TickCount - ran) > 20000)
+            {
+                ran = Environment.TickCount;
+                ProcessStartInfo p = new ProcessStartInfo("schtasks.exe", "/run /tn \"TQ Lock Screen\"");
+                p.CreateNoWindow = true; p.UseShellExecute = false;
+                Process.Start(p);
+            }
+        }
+        catch (Exception) { }
+    }
+    static string Clean(string t) { return (t ?? "").Replace("\r", " ").Replace("\n", " ").Replace("|", "/"); }
+}
+
 // Lets EdgeSwipe use this app's brightness pop-up and Meeting mode. A hidden, message-only window.
 class Link : NativeWindow
 {
@@ -4892,7 +4941,12 @@ class App
             if (Settings.MicPopup && unchecked(Environment.TickCount - lastEdge) > 1500)
                 Show(Popup.Kinds.Note, false, muted ? Icons.MicOff : Icons.Mic, muted ? "Microphone muted" : "Microphone on", true);
         };
-        Media.Changed = delegate { Later(delegate { popup.Refresh2(); if (widget != null) widget.Refresh2(); }); };
+        Media.Changed = delegate { Later(delegate { NowPlaying.Save(Media.Current, false); popup.Refresh2(); if (widget != null) widget.Refresh2(); }); };
+        SystemEvents.SessionSwitch += delegate(object s, SessionSwitchEventArgs e)
+        {
+            if (e.Reason == SessionSwitchReason.SessionLock) NowPlaying.Locked = true;
+            else if (e.Reason == SessionSwitchReason.SessionUnlock) NowPlaying.Locked = false;
+        };
         LyricsLookup.Arrived = delegate { Later(popup.Refresh2); };
         Spotify.Changed = delegate { Later(delegate { popup.Refresh2(); window.SpotifyNow(); Settings.Save(); }); };
         Meeting.Changed = delegate { window.MeetingNow(); meetingItem.Checked = Meeting.On; };
@@ -4947,6 +5001,7 @@ class App
             ticks++;
             bool a = Power.Airplane;
             if (a != airplane) { airplane = a; if (Settings.Airplane) Show(Popup.Kinds.Note, false, Icons2.Plane, a ? "Airplane mode on" : "Airplane mode off", false); }
+            if (ticks % 10 == 0) NowPlaying.Save(Media.Current, false);
             if (ticks % 2 == 0) { Meeting.Tick(); if (wheel != null) wheel.Look(); }
             if (ticks % 5 == 0) { WindowsPopup.Check(); CheckPower(); }
         };
