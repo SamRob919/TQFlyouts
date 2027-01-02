@@ -73,8 +73,8 @@ public static class Cards
             ["artist"] = has ? s.Artist : "TQ Marketing",
             ["app"] = has ? s.App : "",
             ["playLabel"] = has && s.Playing ? "\u23F8 Pause" : "\u25B6 Play",
-            ["art"] = "data:image/png;base64," + Convert.ToBase64String(artPng ?? Logo()),
-            ["bg"] = "data:image/png;base64," + Convert.ToBase64String(Backdrop(artPng)),
+            ["art"] = "data:image/jpeg;base64," + Convert.ToBase64String(artPng ?? Logo()),
+            ["bg"] = "data:image/jpeg;base64," + Convert.ToBase64String(Backdrop(artPng)),
         };
         return JsonSerializer.Serialize(d);
     }
@@ -83,23 +83,21 @@ public static class Cards
     {
         using var ms = new MemoryStream(raw);
         using var img = Image.FromStream(ms);
-        int n = Math.Min(img.Width, img.Height), size = 168;
+        int n = Math.Min(img.Width, img.Height), size = 96;
         using var b = new Bitmap(size, size, PixelFormat.Format32bppArgb);
         using (var g = Graphics.FromImage(b))
         {
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using var clip = Round(0, 0, size, size, 18);
-            g.SetClip(clip);
             g.DrawImage(img, new Rectangle(0, 0, size, size), new Rectangle((img.Width - n) / 2, (img.Height - n) / 2, n, n), GraphicsUnit.Pixel);
         }
-        return Png(b);
+        return Jpeg(b, 80);
     }
 
     // Behind the card: the album art blurred and darkened (or the TQ green glow when nothing's playing).
     static byte[] Backdrop(byte[] artPng)
     {
-        using var b = new Bitmap(320, 200, PixelFormat.Format32bppArgb);
+        using var b = new Bitmap(32, 20, PixelFormat.Format24bppRgb);
         using (var g = Graphics.FromImage(b))
         {
             g.Clear(Color.FromArgb(0x0A, 0x0E, 0x0F));
@@ -112,28 +110,40 @@ public static class Cards
                 using var ia = new ImageAttributes();
                 ia.SetWrapMode(WrapMode.TileFlipXY);
                 g.InterpolationMode = InterpolationMode.HighQualityBilinear;
-                g.DrawImage(tiny, new Rectangle(-80, -50, 480, 300), 0.5f, 0.5f, 5f, 5f, GraphicsUnit.Pixel, ia);
-                using var dark = new LinearGradientBrush(new Rectangle(0, 0, 320, 200), Color.FromArgb(150, 8, 12, 13), Color.FromArgb(215, 8, 12, 13), 90f);
-                g.FillRectangle(dark, 0, 0, 320, 200);
+                g.DrawImage(tiny, new Rectangle(-8, -5, 48, 30), 0.5f, 0.5f, 5f, 5f, GraphicsUnit.Pixel, ia);
+                using var dark = new LinearGradientBrush(new Rectangle(0, 0, 32, 20), Color.FromArgb(150, 8, 12, 13), Color.FromArgb(215, 8, 12, 13), 90f);
+                g.FillRectangle(dark, 0, 0, 32, 20);
             }
             else
             {
                 using var glow = new GraphicsPath();
-                glow.AddEllipse(120, -60, 320, 260);
+                glow.AddEllipse(12, -6, 32, 26);
                 using var pb = new PathGradientBrush(glow) { CenterColor = Color.FromArgb(0x0F, 0x5F, 0x59), SurroundColors = new[] { Color.FromArgb(0x0A, 0x0E, 0x0F) } };
                 g.FillPath(pb, glow);
             }
         }
-        return Png(b);
+        return Jpeg(b, 85);
     }
 
     static byte[] logo;
     static byte[] Logo()
     {
         if (logo != null) return logo;
-        try { logo = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Assets", "Square150x150Logo.png")); }
-        catch { using var b = new Bitmap(8, 8); logo = Png(b); }
+        try { using var img = Image.FromFile(Path.Combine(AppContext.BaseDirectory, "Assets", "Square150x150Logo.png")); using var b = new Bitmap(96, 96, PixelFormat.Format24bppRgb); using (var g = Graphics.FromImage(b)) { g.Clear(Color.FromArgb(6, 9, 8)); g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(img, 0, 0, 96, 96); } logo = Jpeg(b, 85); }
+        catch { using var b = new Bitmap(8, 8); logo = Jpeg(b, 80); }
         return logo;
+    }
+    static byte[] Jpeg(Bitmap b, long quality)
+    {
+        var codec = ImageCodecInfo.GetImageEncoders().First(c => c.MimeType == "image/jpeg");
+        using var p = new EncoderParameters(1);
+        p.Param[0] = new EncoderParameter(Encoder.Quality, quality);
+        using var m = new MemoryStream();
+        // JPEG has no see-through parts, so flatten onto the dark background first
+        using var flat = new Bitmap(b.Width, b.Height, PixelFormat.Format24bppRgb);
+        using (var g = Graphics.FromImage(flat)) { g.Clear(Color.FromArgb(10, 14, 15)); g.DrawImage(b, 0, 0, b.Width, b.Height); }
+        flat.Save(m, codec, p);
+        return m.ToArray();
     }
     static byte[] Png(Bitmap b) { using var m = new MemoryStream(); b.Save(m, ImageFormat.Png); return m.ToArray(); }
     static GraphicsPath Round(float x, float y, float w, float h, float r)

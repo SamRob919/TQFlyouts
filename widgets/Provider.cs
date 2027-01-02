@@ -22,7 +22,7 @@ public sealed class Provider : IWidgetProvider
     {
         try
         {
-            foreach (WidgetInfo info in WidgetManager.GetDefault().GetWidgetInfos())
+            foreach (WidgetInfo info in WidgetManager.GetDefault().GetWidgetInfos() ?? Array.Empty<WidgetInfo>())
             {
                 var c = info.WidgetContext;
                 widgets[c.Id] = new Placed { Id = c.Id, Kind = c.DefinitionId, Size = c.Size, Active = c.IsActive };
@@ -99,6 +99,7 @@ public sealed class Provider : IWidgetProvider
                 CustomState = ""
             };
             WidgetManager.GetDefault().UpdateWidget(o);
+            Program.Note("sent " + p.Size + " card, " + (o.Template.Length + o.Data.Length) / 1024 + " KB" + (media.Current != null ? ": " + media.Current.Title : ": nothing playing"));
         }
         catch (Exception e) { Program.Note("couldn't update: " + e.Message); }
     }

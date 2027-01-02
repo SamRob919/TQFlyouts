@@ -59,7 +59,7 @@ jobs:
           "installed: $($pkg.PackageFullName)"
           & "$($pkg.InstallLocation)\TQWidgets.exe" -card
           Start-Sleep 3
-          Get-Content "$env:TEMP\data.json" -ErrorAction SilentlyContinue | ForEach-Object { $_.Substring(0, [Math]::Min(300, $_.Length)) }
+          "card data: $((Get-Item "$env:TEMP\data.json").Length) bytes"
           # ask Windows to start it the way the Widgets board does (as a COM server)
           $t = [Type]::GetTypeFromCLSID([Guid]'6e07df38-8ffa-4f37-ac14-e686656d1c1a')
           try { $o = [Activator]::CreateInstance($t); "COM server started: $($o -ne $null)" } catch { "COM start: $($_.Exception.Message)" }
