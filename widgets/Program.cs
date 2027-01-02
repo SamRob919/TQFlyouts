@@ -59,9 +59,9 @@ public static class Program
         {
             // For checking the look without Windows: writes the card's JSON next to the program.
             var song = new Song { Title = "Golden Hour", Artist = "The Leicester Lights", App = "Spotify", Playing = true };
-            File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "small.json"), Cards.Small());
-            File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "medium.json"), Cards.Medium());
-            File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "data.json"), Cards.Data(song, null));
+            File.WriteAllText(Path.Combine(Path.GetTempPath(), "small.json"), Cards.Small());
+            File.WriteAllText(Path.Combine(Path.GetTempPath(), "medium.json"), Cards.Medium());
+            File.WriteAllText(Path.Combine(Path.GetTempPath(), "data.json"), Cards.Data(song, null));
             return;
         }
         if (args.Length == 0 || args[0] != "-RegisterProcessAsComServer") return;
