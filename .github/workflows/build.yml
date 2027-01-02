@@ -36,7 +36,8 @@ jobs:
       - name: Test it
         shell: pwsh
         run: |
-          $p = Start-Process release\TQ-Flyouts.exe -ArgumentList '/selftest', "$pwd\selftest" -PassThru -Wait
+          $p = Start-Process release\TQ-Flyouts.exe -ArgumentList '/selftest', "$pwd\selftest" -PassThru
+          if (-not $p.WaitForExit(240000)) { $p.Kill(); "TIMED OUT" }
           Get-Content selftest\report.txt
           Get-Content "$env:LOCALAPPDATA\TQFlyouts\problems.txt" -ErrorAction SilentlyContinue
           if ($p.ExitCode) { exit 1 }

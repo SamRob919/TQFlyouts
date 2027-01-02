@@ -4101,17 +4101,20 @@ static class SelfTest
 {
     static StringBuilder report = new StringBuilder();
     static int failed;
+    static string file;
+    static void Line(string s) { report.AppendLine(s); try { File.AppendAllText(file, s + "\r\n"); } catch (Exception) { } }
     static void Check(string name, Func<string> test)
     {
+        Line("... " + name);
         try
         {
             string r = test();
-            report.AppendLine("PASS " + name + (r != null ? " -> " + r : ""));
+            Line("PASS " + name + (r != null ? " -> " + r : ""));
         }
         catch (Exception e)
         {
             failed++;
-            report.AppendLine("FAIL " + name + ": " + e.GetType().Name + ": " + e.Message);
+            Line("FAIL " + name + ": " + e.GetType().Name + ": " + e.Message);
         }
     }
     static void Must(bool ok, string why) { if (!ok) throw new Exception(why); }
@@ -4119,6 +4122,12 @@ static class SelfTest
     public static int Run(string folder)
     {
         Directory.CreateDirectory(folder);
+        file = Path.Combine(folder, "report.txt");
+        File.WriteAllText(file, "");
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += delegate(object o, ThreadExceptionEventArgs e) { failed++; Line("FAIL (window error) " + e.Exception); };
+        // Never wait for ever: give up after three minutes.
+        System.Threading.Timer stop = new System.Threading.Timer(delegate { Line("FAIL took too long"); Environment.Exit(2); }, null, 180000, -1);
         Native.SetProcessDPIAware();
         Application.EnableVisualStyles();
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
@@ -4264,8 +4273,7 @@ static class SelfTest
             return new FileInfo(ico).Length / 1024 + " KB";
         });
 
-        File.WriteAllText(Path.Combine(folder, "report.txt"), report.ToString());
-        Console.Write(report.ToString());
+        GC.KeepAlive(stop);
         return failed == 0 ? 0 : 1;
     }
     static int Send(IntPtr h, int msg, int what)
