@@ -55,7 +55,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("TQ Marketing")]
 [assembly: AssemblyCopyright("(c) 2027 TQ Marketing")]
 [assembly: AssemblyDescription("Volume, music, brightness and battery pop-ups")]
-[assembly: AssemblyVersion("2.2.1.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
 
 static class Native
 {
@@ -548,7 +548,8 @@ static class Sound
 class Song
 {
     public string Title = "", Artist = "", Album = "", App = "", AppId = "";
-    public bool Playing, CanPrev, CanNext, CanSeek, CanPlay;
+    public bool Playing, CanPrev, CanNext, CanSeek, CanPlay, CanShuffle, CanRepeat, Shuffle;
+    public int Repeat;               // 0 off, 1 this song, 2 the whole list
     public TimeSpan Position, Length;
     public DateTime At;              // when Position was true
     public Bitmap Art;
@@ -687,6 +688,9 @@ static class Media
         if (info != null)
         {
             x.Playing = Convert.ToInt32(Get(info, "PlaybackStatus")) == 4;
+            object sh = Get(info, "IsShuffleActive"), rp = Get(info, "AutoRepeatMode");
+            x.Shuffle = sh is bool && (bool)sh;
+            x.Repeat = rp != null ? Convert.ToInt32(rp) : 0;
             object c = Get(info, "Controls");
             if (c != null)
             {
@@ -694,6 +698,8 @@ static class Media
                 x.CanPrev = (bool)Get(c, "IsPreviousEnabled");
                 x.CanSeek = (bool)Get(c, "IsPlaybackPositionEnabled");
                 x.CanPlay = (bool)Get(c, "IsPlayPauseToggleEnabled") || (bool)Get(c, "IsPlayEnabled") || (bool)Get(c, "IsPauseEnabled");
+                x.CanShuffle = (bool)Get(c, "IsShuffleEnabled");
+                x.CanRepeat = (bool)Get(c, "IsRepeatEnabled");
             }
         }
         object t = Call(s, "GetTimelineProperties");
@@ -816,6 +822,20 @@ static class Media
     }
     public static void Pause(Song x) { Act(x, "TryPauseAsync", null); }
     public static void Play(Song x) { Act(x, "TryPlayAsync", null); }
+    public static void SetShuffle(Song x, bool on) { if (x != null) x.Shuffle = on; Act(x, "TryChangeShuffleActiveAsync", new object[] { on }); }
+    public static void SetRepeat(Song x, int mode)
+    {
+        if (x == null) return;
+        x.Repeat = mode;
+        Do(delegate
+        {
+            object s = Session(x);
+            if (s == null) return;
+            MethodInfo m = s.GetType().GetMethod("TryChangeAutoRepeatModeAsync");
+            object value = Enum.ToObject(m.GetParameters()[0].ParameterType, mode);
+            Wait(m.Invoke(s, new object[] { value }), typeof(bool));
+        });
+    }
 }
 
 static class Colours
@@ -1336,7 +1356,7 @@ static class Spotify
 {
     public const string Redirect = "http://127.0.0.1:47823/callback";
     const int Port = 47823;
-    const string Scopes = "user-library-read user-library-modify user-read-playback-state";
+    const string Scopes = "user-library-read user-library-modify user-read-playback-state user-modify-playback-state";
     public static string ClientId = "", Status = "Not connected";
     static string refresh, access;
     static DateTime accessUntil, pausedUntil;
@@ -1507,6 +1527,11 @@ static class Spotify
             pausedUntil = DateTime.UtcNow.AddSeconds(Math.Max(5, wait));
             return null;
         }
+        if ((code == 401 || code == 403) && (url.Contains("/player/shuffle") || url.Contains("/player/repeat")))
+        {
+            Say("For shuffle and repeat, click Disconnect, then Connect, once.");
+            return null;
+        }
         if (code == 403) { Say("Spotify refused access. Check the account has Premium and made the developer app."); pausedUntil = DateTime.UtcNow.AddMinutes(10); return null; }
         if (code == 401) { access = null; return null; }
         if (code == 204) return "";
@@ -1516,6 +1541,18 @@ static class Spotify
     // What Spotify is playing now, and whether it's in your Liked Songs.
     public static string TrackUri, TrackName, UpNext;
     public static bool? Liked;
+    public static bool Shuffle;
+    public static int Repeat;
+    public static void SetShuffle(bool on)
+    {
+        Shuffle = on;
+        ThreadPool.QueueUserWorkItem(delegate { Call("PUT", "https://api.spotify.com/v1/me/player/shuffle?state=" + (on ? "true" : "false")); lastLook = DateTime.MinValue; if (Changed != null) Changed(); });
+    }
+    public static void SetRepeat(int mode)
+    {
+        Repeat = mode;
+        ThreadPool.QueueUserWorkItem(delegate { Call("PUT", "https://api.spotify.com/v1/me/player/repeat?state=" + (mode == 1 ? "track" : mode == 2 ? "context" : "off")); lastLook = DateTime.MinValue; if (Changed != null) Changed(); });
+    }
     static readonly Dictionary<string, bool> liked = new Dictionary<string, bool>();
     static DateTime lastLook;
     static int looking;
@@ -1528,7 +1565,11 @@ static class Spotify
         {
             try
             {
-                object now = Web.Parse(Call("GET", "https://api.spotify.com/v1/me/player/currently-playing"));
+                object now = Web.Parse(Call("GET", "https://api.spotify.com/v1/me/player"));
+                object sh = Web.At(now, "shuffle_state");
+                string rp = Web.Text(now, "repeat_state");
+                if (sh is bool) Shuffle = (bool)sh;
+                if (rp != null) Repeat = rp == "track" ? 1 : rp == "context" ? 2 : 0;
                 object item = Web.At(now, "item");
                 string uri = Web.Text(item, "uri");
                 string changedFrom = TrackUri;
@@ -2870,7 +2911,7 @@ static class Updates
 
 static class About
 {
-    public const string Version = "2.2.1", Website = "https://tq-marketing.co.uk";
+    public const string Version = "2.3.0", Website = "https://tq-marketing.co.uk";
     public const string Licences =
         "TQ Flyouts\r\n(c) 2027 TQ Marketing\r\n\r\n" +
         "It includes these open-source parts:\r\n\r\n" +
@@ -3315,7 +3356,9 @@ class Popup : Form
     {
         int cx = Ui.S(8), cw = w - Ui.S(16), pad = Ui.S(14), art = Ui.S(76), top = y;
         bool spotify = song.App == "Spotify" && Spotify.Connected;
-        int textX = cx + pad + art + Ui.S(14), textW = cx + cw - pad - textX;
+        bool heart = spotify && Spotify.TrackUri != null;
+        int small2 = Ui.S(32), extras = (Settings.Lyrics ? 1 : 0) + (heart ? 1 : 0);
+        int textX = cx + pad + art + Ui.S(14), textW = cx + cw - pad - textX - extras * small2;
         int h = pad + art + Ui.S(10) + Ui.S(48);
         bool seek = song.Length > TimeSpan.Zero;
         if (seek) h += Ui.S(28);
@@ -3358,15 +3401,22 @@ class Popup : Form
             }
         }
         // Buttons
-        int by = top + pad + art + Ui.S(10), bs = Ui.S(40), mid = cx + cw / 2, play = Ui.S(48);
-        Button(g, new Rectangle(mid - play / 2 - Ui.S(8) - bs, by + (play - bs) / 2, bs, bs), "prev", Icons2.NextFill, song.CanPrev, true, Ui.S(18));
+        // Lyrics and Like sit in the top corner, next to the song's name.
+        int rx = cx + cw - pad + Ui.S(4) - small2, ry = top + pad - Ui.S(2);
+        if (Settings.Lyrics) { Button(g, new Rectangle(rx, ry, small2, small2), "words", Icons2.Words, true, false, Ui.S(18)); rx -= small2; }
+        if (heart) HeartButton(g, new Rectangle(rx, ry, small2, small2));
+        // Shuffle, back, play, next, repeat.
+        int by = top + pad + art + Ui.S(10), bs = Ui.S(40), mid = cx + cw / 2, play = Ui.S(48), gap = Ui.S(6);
+        bool viaSpotify = spotify && !song.CanShuffle && !song.CanRepeat;   // Spotify's own connection can do it when Windows can't
+        bool shuffleOn = viaSpotify ? Spotify.Shuffle : song.Shuffle;
+        int repeat = viaSpotify ? Spotify.Repeat : song.Repeat;
+        int rowY = by + (play - bs) / 2;
+        Toggle2(g, new Rectangle(mid - play / 2 - gap * 2 - bs * 2, rowY, bs, bs), "shuffle", song.CanShuffle || viaSpotify, shuffleOn, false, 0);
+        Button(g, new Rectangle(mid - play / 2 - gap - bs, rowY, bs, bs), "prev", Icons2.NextFill, song.CanPrev, true, Ui.S(18));
         PlayButton(g, new Rectangle(mid - play / 2, by, play, play));
-        Button(g, new Rectangle(mid + play / 2 + Ui.S(8), by + (play - bs) / 2, bs, bs), "next", Icons2.NextFill, song.CanNext, false, Ui.S(18));
-        int rx = cx + cw - pad + Ui.S(6) - bs;
-        by += (play - bs) / 2;
-        if (Settings.Lyrics) { Button(g, new Rectangle(rx, by, bs, bs), "words", Icons2.Words, true, false, Ui.S(20)); rx -= bs; }
-        if (spotify && Spotify.TrackUri != null) HeartButton(g, new Rectangle(rx, by, bs, bs));
-        y = by + bs + (play - bs) / 2 - Ui.S(4);
+        Button(g, new Rectangle(mid + play / 2 + gap, rowY, bs, bs), "next", Icons2.NextFill, song.CanNext, false, Ui.S(18));
+        Toggle2(g, new Rectangle(mid + play / 2 + gap * 2 + bs, rowY, bs, bs), "repeat", song.CanRepeat || viaSpotify, repeat != 0, true, repeat);
+        y = by + play - Ui.S(4);
         if (seek)
         {
             TimeSpan now = song.Now;
@@ -3427,6 +3477,51 @@ class Popup : Form
             x += tw + Ui.S(6);
         }
         return y + h + Ui.S(2);
+    }
+    // Shuffle and repeat: lit up in the album colour, with a dot underneath, when they're on.
+    void Toggle2(Graphics g, Rectangle r, string id, bool enabled, bool on, bool isRepeat, int mode)
+    {
+        if (enabled) hits.Add(new Hit(r, id));
+        if (g == null) return;
+        if (enabled && over == id) Ui.Fill(g, Ui.Hover, r.X + Ui.S(2), r.Y + Ui.S(2), r.Width - Ui.S(4), r.Height - Ui.S(4), Ui.S(10));
+        Color c = !enabled ? Color.FromArgb(70, 255, 255, 255) : on ? Accent : Ui.Mix(Ui.Muted, Ui.Text, 0.3f);
+        float cx = r.X + r.Width / 2f, cy = r.Y + r.Height / 2f - Ui.S(1), s = Ui.S(18) / 20f;
+        using (Pen p = new Pen(c, Math.Max(1.5f, Ui.S(1.7))))
+        {
+            p.StartCap = p.EndCap = LineCap.Round;
+            GraphicsState st = g.Save();
+            g.TranslateTransform(cx - 10 * s, cy - 10 * s);
+            g.ScaleTransform(s, s);
+            p.Width /= s;
+            if (!isRepeat)
+            {
+                g.DrawBezier(p, 3, 6, 8, 6, 11, 14, 16, 14);    // the two crossing paths
+                g.DrawBezier(p, 3, 14, 8, 14, 11, 6, 16, 6);
+                g.DrawLines(p, new PointF[] { new PointF(13.5f, 3.5f), new PointF(16.5f, 6), new PointF(13.5f, 8.5f) });
+                g.DrawLines(p, new PointF[] { new PointF(13.5f, 11.5f), new PointF(16.5f, 14), new PointF(13.5f, 16.5f) });
+            }
+            else
+            {
+                using (GraphicsPath loop = new GraphicsPath())
+                {
+                    // A rounded loop with an arrow on the top line, like a music app's repeat.
+                    loop.AddArc(1.5f, 4.5f, 6, 11, 90, 180);
+                    loop.AddLine(4.5f, 4.5f, 12.5f, 4.5f);
+                    g.DrawPath(p, loop);
+                }
+                using (GraphicsPath loop = new GraphicsPath())
+                {
+                    loop.AddArc(12.5f, 4.5f, 6, 11, 270, 180);
+                    loop.AddLine(15.5f, 15.5f, 7.5f, 15.5f);
+                    g.DrawPath(p, loop);
+                }
+                g.DrawLines(p, new PointF[] { new PointF(10, 2), new PointF(12.5f, 4.5f), new PointF(10, 7) });
+                g.DrawLines(p, new PointF[] { new PointF(10, 13), new PointF(7.5f, 15.5f), new PointF(10, 18) });
+                if (mode == 1) g.DrawLines(p, new PointF[] { new PointF(9, 9), new PointF(10.3f, 8), new PointF(10.3f, 12.2f) });   // a small 1: repeat this song
+            }
+            g.Restore(st);
+        }
+        if (on) using (SolidBrush b = new SolidBrush(Accent)) g.FillEllipse(b, cx - Ui.S(2), r.Bottom - Ui.S(7), Ui.S(4), Ui.S(4));
     }
     void PlayButton(Graphics g, Rectangle r)
     {
@@ -3625,6 +3720,21 @@ class Popup : Form
             }
             m.Show(this, new Point(Ui.S(40), Ui.S(38)));
             return;
+        }
+        if (id == "shuffle" || id == "repeat")
+        {
+            bool viaSpotify = song.App == "Spotify" && Spotify.Connected && !song.CanShuffle && !song.CanRepeat;
+            if (id == "shuffle")
+            {
+                bool on = !(viaSpotify ? Spotify.Shuffle : song.Shuffle);
+                if (viaSpotify) Spotify.SetShuffle(on); else Media.SetShuffle(song, on);
+            }
+            else
+            {
+                int now = viaSpotify ? Spotify.Repeat : song.Repeat;
+                int next = now == 0 ? 2 : now == 2 ? 1 : 0;   // off, then the whole list, then this song, then off
+                if (viaSpotify) Spotify.SetRepeat(next); else Media.SetRepeat(song, next);
+            }
         }
         if (id.StartsWith("tab:"))
         {
@@ -3845,6 +3955,7 @@ class SettingsForm : Form
             new Hero(),
             new Note("Volume, music, brightness, microphone and battery pop-ups for Windows, in the TQ Marketing style.", 14, false, true),
             Titled("What's new",
+                new InfoRow(Icons.Play, "Shuffle and repeat on the music card", ""),
                 new InfoRow(Icons.Speaker, "Scroll on the tray icon to change the volume", ""),
                 new InfoRow(Icons.Play, "Tabs when more than one app is playing", ""),
                 new InfoRow(Icons.Sparkle, "Rebuilt from scratch: lighter and quicker", ""),
@@ -4484,7 +4595,7 @@ static class SelfTest
         // Pictures of the pop-up
         Song s = new Song();
         s.Title = "Golden Hour"; s.Artist = "The Leicester Lights"; s.App = "Spotify"; s.AppId = "Spotify.exe";
-        s.Playing = true; s.CanNext = s.CanPrev = s.CanSeek = s.CanPlay = true;
+        s.Playing = true; s.CanNext = s.CanPrev = s.CanSeek = s.CanPlay = true; s.CanShuffle = s.CanRepeat = true; s.Shuffle = true; s.Repeat = 1;
         s.Length = TimeSpan.FromSeconds(214); s.Position = TimeSpan.FromSeconds(71); s.At = DateTime.UtcNow;
         s.Art = new Bitmap(240, 240);
         using (Graphics g = Graphics.FromImage(s.Art))
