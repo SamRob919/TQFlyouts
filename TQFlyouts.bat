@@ -3498,8 +3498,9 @@ class SettingsForm : Form
             t.CheckedChanged += delegate { set(t.Checked); save(); };
             return t;
         };
-        Toggle auto = new Toggle(Icons.Rocket, "Start with Windows", Settings.AutoStart);
-        auto.CheckedChanged += delegate { Settings.AutoStart = auto.Checked; };
+        Toggle auto = new Toggle(Icons.Rocket, "Start with Windows", Settings.AutoStart), auto2 = new Toggle(Icons.Rocket, "Start with Windows", Settings.AutoStart);
+        auto.CheckedChanged += delegate { Settings.AutoStart = auto.Checked; auto2.Checked = auto.Checked; };
+        auto2.CheckedChanged += delegate { Settings.AutoStart = auto2.Checked; auto.Checked = auto2.Checked; };
         meetingNow = new Toggle(Icons.Meeting, "Meeting mode", Meeting.On);
         meetingNow.CheckedChanged += delegate { if (meetingNow.Checked != Meeting.On) Meeting.Toggle(); };
         ActionRow show = new ActionRow(Icons.Open, "Show the pop-up now");
@@ -3600,7 +3601,7 @@ class SettingsForm : Form
                 output),
             new Note("The pop-ups and the Live light are left out of screen shares and recordings while Meeting mode is on.", 12, false, true)));
         Add(new PageView(Icons.Settings, "Settings",
-            Titled("General", auto),
+            Titled("General", auto2),
             Titled("Reset and remove", reset, remove)));
         Add(new PageView(Icons.Info, "About",
             new Hero(),
@@ -4287,7 +4288,7 @@ static class SelfTest
 
     static string Picture(string folder, string name, Popup.Kinds k, Song s, Lyrics l, bool charging, List<SoundDevice> devices)
     {
-        using (Popup p = new Popup())
+        Popup p = new Popup();   // kept, not disposed: its fade may still be running
         {
             p.CreateControl();
             IntPtr h = p.Handle;
