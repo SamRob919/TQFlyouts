@@ -55,7 +55,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("TQ Marketing")]
 [assembly: AssemblyCopyright("(c) 2027 TQ Marketing")]
 [assembly: AssemblyDescription("Volume, music, brightness and battery pop-ups")]
-[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
 
 static class Native
 {
@@ -2868,7 +2868,7 @@ static class Updates
 
 static class About
 {
-    public const string Version = "2.1.0", Website = "https://tq-marketing.co.uk";
+    public const string Version = "2.2.0", Website = "https://tq-marketing.co.uk";
     public const string Licences =
         "TQ Flyouts\r\n(c) 2027 TQ Marketing\r\n\r\n" +
         "It includes these open-source parts:\r\n\r\n" +
@@ -3050,7 +3050,7 @@ class Popup : Form
     int hideAt;
     readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer();
     readonly Tween fade;
-    readonly Font big = Ui.Font(14, true), body = Ui.Font(13, false), small = Ui.Font(12, false), tiny = Ui.Font(11, false), number = Ui.Font(14, false);
+    readonly Font title = Ui.Font(16, true), big = Ui.Font(14, true), body = Ui.Font(13, false), small = Ui.Font(12, false), tiny = Ui.Font(11, false), number = Ui.Font(14, false);
     Font lyricFont, lyricNow;
     public Action Opened, OpenSettings;
     bool pinned, moving;
@@ -3251,25 +3251,26 @@ class Popup : Form
     // The bar along the top: settings and position on the left, a handle to drag it by, pin and close on the right.
     int Bar(Graphics g, int w)
     {
-        int h = Ui.S(38), b = Ui.S(34), y = Ui.S(3);
+        int h = Ui.S(34), b = Ui.S(30), y = Ui.S(4);
         hits.Add(new Hit(new Rectangle(0, 0, w, h), "bar"));
-        TopButton(g, new Rectangle(Ui.S(6), y, b, b), "set", Icons.Settings, Ui.Muted);
-        TopButton(g, new Rectangle(Ui.S(6) + b, y, b, b), "align", Icons.Width, Ui.Muted);
-        TopButton(g, new Rectangle(w - Ui.S(6) - b, y, b, b), "close", Icons2.Close, Ui.Muted);
-        TopButton(g, new Rectangle(w - Ui.S(6) - b * 2, y, b, b), "pin", pinned ? Icons2.PinFill : Icons2.Pin, pinned ? Accent : Ui.Muted);
+        Color idle = inside ? Ui.Muted : Ui.Mix(Ui.Card, Ui.Muted, 0.55f);   // quiet until the pointer is over the pop-up
+        TopButton(g, new Rectangle(Ui.S(8), y, b, b), "set", Icons.Settings, idle);
+        TopButton(g, new Rectangle(Ui.S(8) + b, y, b, b), "align", Icons.Width, idle);
+        TopButton(g, new Rectangle(w - Ui.S(8) - b, y, b, b), "close", Icons2.Close, idle);
+        TopButton(g, new Rectangle(w - Ui.S(8) - b * 2, y, b, b), "pin", pinned ? Icons2.PinFill : Icons2.Pin, pinned ? Accent : idle);
         if (g != null)
         {
-            Icons.Draw(g, Icons2.Move, over == "bar" || moving ? Ui.Muted : Ui.Track, w / 2f, y + b / 2f, Ui.S(18));
-            using (SolidBrush line = new SolidBrush(Ui.Border)) g.FillRectangle(line, 0, h, w, Math.Max(1, Ui.S(1)));
+            float gw = Ui.S(32), gh = Ui.S(4);
+            Ui.Fill(g, over == "bar" || moving ? Ui.Muted : Ui.Border, (w - gw) / 2, y + b / 2f - gh / 2, gw, gh, gh / 2);   // the handle
         }
-        return h + Ui.S(4);
+        return h;
     }
     void TopButton(Graphics g, Rectangle r, string id, string icon, Color c)
     {
         hits.Add(new Hit(r, id));
         if (g == null) return;
         if (over == id) Ui.Fill(g, Ui.Hover, r.X + Ui.S(2), r.Y + Ui.S(2), r.Width - Ui.S(4), r.Height - Ui.S(4), Ui.S(8));
-        Icons.Draw(g, icon, c, r.X + r.Width / 2f, r.Y + r.Height / 2f, Ui.S(16));
+        Icons.Draw(g, icon, over == id ? Ui.Text : c, r.X + r.Width / 2f, r.Y + r.Height / 2f, Ui.S(15));
     }
     static void Arrow(Graphics g, float cx, float cy, bool open)
     {
@@ -3294,12 +3295,13 @@ class Popup : Form
             Icons.Draw(g, icon, Ui.Text, p + Ui.S(12), y + h / 2f, Ui.S(20));
             bool off = text == "Muted";
             Color fill = off ? Ui.Muted : Accent;
-            float t = Ui.S(4), ty = y + (h - t) / 2f, v = Math.Max(0, Math.Min(1, value));
-            Ui.Fill(g, Ui.Track, track.X, ty, track.Width, t, t / 2);
-            Ui.Fill(g, off ? Ui.Mix(Ui.Track, Ui.Muted, 0.35f) : Accent, track.X, ty, track.Width * v, t, t / 2);
-            float k = Ui.S(drag == id || over == id ? 16 : 14);
-            using (SolidBrush b = new SolidBrush(fill)) g.FillEllipse(b, track.X + track.Width * v - k / 2, y + h / 2f - k / 2, k, k);
-            using (SolidBrush b = new SolidBrush(Ui.Card)) g.FillEllipse(b, track.X + track.Width * v - k / 4, y + h / 2f - k / 4, k / 2, k / 2);
+            float t = Ui.S(6), ty = y + (h - t) / 2f, v = Math.Max(0, Math.Min(1, value));
+            Ui.Fill(g, Ui.Mix(Ui.Card, Ui.Track, 0.7f), track.X, ty, track.Width, t, t / 2);
+            Ui.Fill(g, off ? Ui.Mix(Ui.Track, Ui.Muted, 0.35f) : Accent, track.X, ty, Math.Max(t, track.Width * v), t, t / 2);
+            float k = Ui.S(drag == id || over == id ? 18 : 16), kx = track.X + track.Width * v - k / 2, ky = y + h / 2f - k / 2;
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(70, 0, 0, 0))) g.FillEllipse(b, kx, ky + Ui.S(1.5), k, k);   // soft shadow
+            using (SolidBrush b = new SolidBrush(off ? Ui.Muted : Ui.Text)) g.FillEllipse(b, kx, ky, k, k);
+            using (SolidBrush b = new SolidBrush(fill)) g.FillEllipse(b, kx + k * 0.3f, ky + k * 0.3f, k * 0.4f, k * 0.4f);
             if (off) Ui.Write(g, text, small, Ui.Muted, new Rectangle(w - p - Ui.S(46), y, Ui.S(46), h), TextFormatFlags.Right);
             else Ui.Write(g, text, number, Ui.Text, new Rectangle(w - p - Ui.S(38), y, Ui.S(38), h), TextFormatFlags.Right);
         }
@@ -3309,10 +3311,10 @@ class Popup : Form
     // The music card: album art, song, buttons, the seek bar, Up next and the words.
     int Card(Graphics g, int y, int w)
     {
-        int cx = Ui.S(8), cw = w - Ui.S(16), pad = Ui.S(12), art = Ui.S(64), top = y;
+        int cx = Ui.S(8), cw = w - Ui.S(16), pad = Ui.S(14), art = Ui.S(76), top = y;
         bool spotify = song.App == "Spotify" && Spotify.Connected;
-        int textX = cx + pad + art + Ui.S(12), textW = cx + cw - pad - textX;
-        int h = pad + art + Ui.S(8) + Ui.S(40);
+        int textX = cx + pad + art + Ui.S(14), textW = cx + cw - pad - textX;
+        int h = pad + art + Ui.S(10) + Ui.S(48);
         bool seek = song.Length > TimeSpan.Zero;
         if (seek) h += Ui.S(28);
         string upNext = spotify ? Spotify.UpNext : null;
@@ -3323,12 +3325,13 @@ class Popup : Form
         h += pad;
         if (g != null)
         {
-            Color bg = Settings.AlbumColours && song.Tint != Color.Empty ? Ui.Mix(Ui.Back, song.Tint, 0.14f) : Ui.Back;
-            Ui.Fill(g, bg, cx, top, cw, h, Ui.S(14));
+            Backdrop(g, new Rectangle(cx, top, cw, h));
             int ax = cx + pad, ay = top + pad;
             if (song.Art != null)
             {
-                using (GraphicsPath clip = Ui.Round(ax, ay, art, art, Ui.S(8)))
+                using (SolidBrush sh = new SolidBrush(Color.FromArgb(90, 0, 0, 0)))
+                using (GraphicsPath shadow = Ui.Round(ax, ay + Ui.S(3), art, art, Ui.S(10))) g.FillPath(sh, shadow);
+                using (GraphicsPath clip = Ui.Round(ax, ay, art, art, Ui.S(10)))
                 {
                     GraphicsState st = g.Save();
                     g.SetClip(clip);
@@ -3339,22 +3342,29 @@ class Popup : Form
             }
             else
             {
-                Ui.Fill(g, Ui.Hover, ax, ay, art, art, Ui.S(8));
-                Icons.Draw(g, Icons.Play, Ui.Muted, ax + art / 2f, ay + art / 2f, Ui.S(24));
+                Ui.Fill(g, Ui.Hover, ax, ay, art, art, Ui.S(10));
+                Icons.Draw(g, Icons.Play, Ui.Muted, ax + art / 2f, ay + art / 2f, Ui.S(26));
             }
-            Ui.Write(g, song.Title == "" ? "Nothing playing" : song.Title, big, Ui.Text, new Rectangle(textX, ay, textW, Ui.S(22)), TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
-            Ui.Write(g, song.Artist, body, Ui.Muted, new Rectangle(textX, ay + Ui.S(22), textW, Ui.S(20)), TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
-            Ui.Write(g, song.App, tiny, Ui.Muted, new Rectangle(textX, ay + Ui.S(44), textW, Ui.S(18)), TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+            int ty2 = ay + Ui.S(6);
+            Ui.Write(g, song.Title == "" ? "Nothing playing" : song.Title, title, Ui.Text, new Rectangle(textX, ty2, textW, Ui.S(24)), TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+            Ui.Write(g, song.Artist, body, Ui.Mix(Ui.Muted, Ui.Text, 0.35f), new Rectangle(textX, ty2 + Ui.S(25), textW, Ui.S(20)), TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+            if (song.App != "")
+            {
+                int bw = Math.Min(textW, TextRenderer.MeasureText(song.App, tiny).Width + Ui.S(12));
+                Ui.Fill(g, Color.FromArgb(50, 255, 255, 255), textX, ty2 + Ui.S(49), bw, Ui.S(18), Ui.S(9));
+                Ui.Write(g, song.App, tiny, Ui.Mix(Ui.Muted, Ui.Text, 0.4f), new Rectangle(textX + Ui.S(6), ty2 + Ui.S(49), bw - Ui.S(10), Ui.S(18)), TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+            }
         }
         // Buttons
-        int by = top + pad + art + Ui.S(8), bs = Ui.S(40), bx = cx + pad - Ui.S(6);
-        Button(g, new Rectangle(bx, by, bs, bs), "prev", Icons2.NextFill, song.CanPrev, true, Ui.S(18));
-        Button(g, new Rectangle(bx + bs, by, bs, bs), "play", song.Playing ? Icons2.PauseFill : Icons2.PlayFill, true, false, Ui.S(20));
-        Button(g, new Rectangle(bx + bs * 2, by, bs, bs), "next", Icons2.NextFill, song.CanNext, false, Ui.S(18));
+        int by = top + pad + art + Ui.S(10), bs = Ui.S(40), mid = cx + cw / 2, play = Ui.S(48);
+        Button(g, new Rectangle(mid - play / 2 - Ui.S(8) - bs, by + (play - bs) / 2, bs, bs), "prev", Icons2.NextFill, song.CanPrev, true, Ui.S(18));
+        PlayButton(g, new Rectangle(mid - play / 2, by, play, play));
+        Button(g, new Rectangle(mid + play / 2 + Ui.S(8), by + (play - bs) / 2, bs, bs), "next", Icons2.NextFill, song.CanNext, false, Ui.S(18));
         int rx = cx + cw - pad + Ui.S(6) - bs;
+        by += (play - bs) / 2;
         if (Settings.Lyrics) { Button(g, new Rectangle(rx, by, bs, bs), "words", Icons2.Words, true, false, Ui.S(20)); rx -= bs; }
         if (spotify && Spotify.TrackUri != null) HeartButton(g, new Rectangle(rx, by, bs, bs));
-        y = by + bs;
+        y = by + bs + (play - bs) / 2 - Ui.S(4);
         if (seek)
         {
             TimeSpan now = song.Now;
@@ -3364,7 +3374,7 @@ class Popup : Form
             {
                 float t = Ui.S(4), ty = track.Y + (track.Height - t) / 2f;
                 float f = (float)Math.Max(0, Math.Min(1, now.TotalSeconds / song.Length.TotalSeconds));
-                Ui.Fill(g, Ui.Track, track.X, ty, track.Width, t, t / 2);
+                Ui.Fill(g, Color.FromArgb(60, 255, 255, 255), track.X, ty, track.Width, t, t / 2);
                 Ui.Fill(g, Accent, track.X, ty, track.Width * f, t, t / 2);
                 if (song.CanSeek && (over == "seek" || drag == "seek"))
                     using (SolidBrush b = new SolidBrush(Accent)) g.FillEllipse(b, track.X + track.Width * f - Ui.S(6), ty + t / 2 - Ui.S(6), Ui.S(12), Ui.S(12));
@@ -3415,6 +3425,49 @@ class Popup : Form
             x += tw + Ui.S(6);
         }
         return y + h + Ui.S(2);
+    }
+    void PlayButton(Graphics g, Rectangle r)
+    {
+        hits.Add(new Hit(r, "play"));
+        if (g == null) return;
+        Color c = over == "play" ? Ui.Mix(Accent, Color.White, 0.15f) : Accent;
+        using (SolidBrush sh = new SolidBrush(Color.FromArgb(80, 0, 0, 0))) g.FillEllipse(sh, r.X, r.Y + Ui.S(2), r.Width, r.Height);
+        using (SolidBrush b = new SolidBrush(c)) g.FillEllipse(b, r);
+        float nudge = song.Playing ? 0 : Ui.S(1.5);   // a triangle looks centred a little to the right
+        Icons.Draw(g, song.Playing ? Icons2.PauseFill : Icons2.PlayFill, Readable(c), r.X + r.Width / 2f + nudge, r.Y + r.Height / 2f, Ui.S(18));
+    }
+    // Dark icon on a light colour, light icon on a dark one.
+    static Color Readable(Color c) { return c.R * 0.3 + c.G * 0.59 + c.B * 0.11 > 140 ? Ui.OnAccent : Color.White; }
+    // Behind the music card: the album art, blurred and darkened, so each song has its own colour.
+    Bitmap blurFor, blur;
+    void Backdrop(Graphics g, Rectangle r)
+    {
+        using (GraphicsPath clip = Ui.Round(r.X, r.Y, r.Width, r.Height, Ui.S(16)))
+        {
+            GraphicsState st = g.Save();
+            g.SetClip(clip);
+            if (song.Art != null && Settings.AlbumColours)
+            {
+                if (blurFor != song.Art)
+                {
+                    if (blur != null) blur.Dispose();
+                    blur = new Bitmap(6, 6);   // shrunk right down, then stretched back up: a cheap, smooth blur
+                    using (Graphics b = Graphics.FromImage(blur)) { b.InterpolationMode = InterpolationMode.HighQualityBilinear; b.DrawImage(song.Art, 0, 0, 6, 6); }
+                    blurFor = song.Art;
+                }
+                g.InterpolationMode = InterpolationMode.HighQualityBilinear;
+                using (ImageAttributes a = new ImageAttributes())
+                {
+                    a.SetWrapMode(WrapMode.TileFlipXY);
+                    g.DrawImage(blur, new Rectangle(r.X - r.Width / 4, r.Y - r.Height / 4, r.Width * 3 / 2, r.Height * 3 / 2), 0.5f, 0.5f, 5, 5, GraphicsUnit.Pixel, a);
+                }
+                using (LinearGradientBrush dark = new LinearGradientBrush(r, Color.FromArgb(150, 8, 12, 13), Color.FromArgb(215, 8, 12, 13), 90f)) g.FillRectangle(dark, r);
+            }
+            else using (LinearGradientBrush b = new LinearGradientBrush(r, Ui.Mix(Ui.Back, Ui.Hover, 0.6f), Ui.Back, 90f)) g.FillRectangle(b, r);
+            g.Restore(st);
+        }
+        using (GraphicsPath edge = Ui.Round(r.X + 0.5f, r.Y + 0.5f, r.Width - 1, r.Height - 1, Ui.S(16)))
+        using (Pen p = new Pen(Color.FromArgb(28, 255, 255, 255), 1)) g.DrawPath(p, edge);
     }
     void Button(Graphics g, Rectangle r, string id, string icon, bool enabled, bool mirror, float size)
     {
@@ -3481,7 +3534,7 @@ class Popup : Form
     protected override void OnPaint(PaintEventArgs e)
     {
         Graphics g = e.Graphics;
-        g.Clear(Ui.Card);
+        using (LinearGradientBrush b = new LinearGradientBrush(ClientRectangle, Ui.Mix(Ui.Card, Ui.Hover, 0.5f), Ui.Mix(Ui.Card, Ui.Back, 0.5f), 90f)) g.FillRectangle(b, ClientRectangle);
         Ui.Smooth(g);
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
         Layout(g);
