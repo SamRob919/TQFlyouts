@@ -55,7 +55,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("TQ Marketing")]
 [assembly: AssemblyCopyright("(c) 2027 TQ Marketing")]
 [assembly: AssemblyDescription("Volume, music, brightness and battery pop-ups")]
-[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.0.1.0")]
 
 static class Native
 {
@@ -1515,11 +1515,13 @@ static class Settings
     const string Key = @"Software\TQFlyouts";
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public static bool Volume = true, Brightness = true, Airplane = true, LockKeys = true, Battery = true, MicPopup = true;
+    public static bool TopBar = true;
+    public static int CustomX = -1, CustomY = -1;
     public static bool AlbumColours = true, Lyrics = true, LyricsOpen, LargeLyrics, HideFullScreen = true, Shortcut = true;
     public static bool MeetingAuto = true, HideInMeetings = true, MeetingBattery = true, MeetingShortcut = true;
     public static int Place = 0, Timeout = 3000, WindowW = 780, WindowH = 620;
     public static string MeetingOutput = "";
-    public static readonly string[] PlaceNames = { "Top left", "Top middle", "Top right", "Bottom left", "Bottom middle", "Bottom right" };
+    public static readonly string[] PlaceNames = { "Top left", "Top middle", "Top right", "Bottom left", "Bottom middle", "Bottom right", "Where I dragged it" };
     public static readonly string[] TimeoutNames = { "2 seconds", "3 seconds", "5 seconds", "8 seconds" };
     public static readonly int[] Timeouts = { 2000, 3000, 5000, 8000 };
 
@@ -1534,7 +1536,8 @@ static class Settings
             LargeLyrics = B(k, "LargeLyrics", false); HideFullScreen = B(k, "HideFullScreen", true); Shortcut = B(k, "Shortcut", true);
             MeetingAuto = B(k, "MeetingAuto", true); HideInMeetings = B(k, "HideInMeetings", true); MeetingBattery = B(k, "MeetingBattery", true);
             MeetingShortcut = B(k, "MeetingShortcut", true);
-            Place = I(k, "Place", 0, 0, 5); Timeout = I(k, "Timeout", 3000, 1000, 20000);
+            Place = I(k, "Place", 0, 0, 6); TopBar = B(k, "TopBar", true);
+            CustomX = I(k, "CustomX", -1, -100000, 100000); CustomY = I(k, "CustomY", -1, -100000, 100000); Timeout = I(k, "Timeout", 3000, 1000, 20000);
             WindowW = I(k, "AppW", 780, 400, 4000); WindowH = I(k, "AppH", 620, 420, 4000);
             MeetingOutput = k.GetValue("MeetingOutput") as string ?? "";
             Spotify.Load(k.GetValue("SpotifyId") as string, k.GetValue("SpotifyToken") as string);
@@ -1556,7 +1559,7 @@ static class Settings
             k.SetValue("LargeLyrics", LargeLyrics ? 1 : 0); k.SetValue("HideFullScreen", HideFullScreen ? 1 : 0); k.SetValue("Shortcut", Shortcut ? 1 : 0);
             k.SetValue("MeetingAuto", MeetingAuto ? 1 : 0); k.SetValue("HideInMeetings", HideInMeetings ? 1 : 0); k.SetValue("MeetingBattery", MeetingBattery ? 1 : 0);
             k.SetValue("MeetingShortcut", MeetingShortcut ? 1 : 0);
-            k.SetValue("Place", Place); k.SetValue("Timeout", Timeout); k.SetValue("AppW", WindowW); k.SetValue("AppH", WindowH);
+            k.SetValue("Place", Place); k.SetValue("TopBar", TopBar ? 1 : 0); k.SetValue("CustomX", CustomX); k.SetValue("CustomY", CustomY); k.SetValue("Timeout", Timeout); k.SetValue("AppW", WindowW); k.SetValue("AppH", WindowH);
             k.SetValue("MeetingOutput", MeetingOutput ?? "");
             k.SetValue("SpotifyId", Spotify.ClientId ?? "");
             k.SetValue("SpotifyToken", Spotify.SavedToken);
@@ -1567,7 +1570,7 @@ static class Settings
         Volume = Brightness = Airplane = LockKeys = Battery = MicPopup = true;
         AlbumColours = Lyrics = HideFullScreen = Shortcut = MeetingAuto = HideInMeetings = MeetingBattery = MeetingShortcut = true;
         LyricsOpen = LargeLyrics = false;
-        Place = 0; Timeout = 3000; MeetingOutput = "";
+        Place = 0; Timeout = 3000; MeetingOutput = ""; TopBar = true; CustomX = CustomY = -1;
     }
 
     // The earlier TQ Flyouts (1.x) kept its settings in a different place. Bring them across the first time.
@@ -2804,7 +2807,7 @@ static class Updates
 
 static class About
 {
-    public const string Version = "2.0.0", Website = "https://tq-marketing.co.uk";
+    public const string Version = "2.0.1", Website = "https://tq-marketing.co.uk";
     public const string Licences =
         "TQ Flyouts\r\n(c) 2027 TQ Marketing\r\n\r\n" +
         "It includes these open-source parts:\r\n\r\n" +
@@ -2956,6 +2959,10 @@ static class Icons2
     public const string Plane = "M17.5 10c0-.6-.5-1-1.2-1H12L8.5 3H7l2 6H5L3.8 7.5H2.5l.8 2.5-.8 2.5h1.3L5 11h4l-2 6h1.5l3.5-6h4.3c.7 0 1.2-.4 1.2-1z";
     public const string Check = "M15.85 5.65c.2.2.2.5 0 .7l-8 8a.5.5 0 0 1-.7 0l-3-3a.5.5 0 0 1 .7-.7L7.5 13.29l7.65-7.64c.2-.2.5-.2.7 0";
     public const string Apps = "M4.5 3A1.5 1.5 0 0 0 3 4.5v3A1.5 1.5 0 0 0 4.5 9h3A1.5 1.5 0 0 0 9 7.5v-3A1.5 1.5 0 0 0 7.5 3zM4 4.5c0-.28.22-.5.5-.5h3c.28 0 .5.22.5.5v3a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5zM12.5 3A1.5 1.5 0 0 0 11 4.5v3A1.5 1.5 0 0 0 12.5 9h3A1.5 1.5 0 0 0 17 7.5v-3A1.5 1.5 0 0 0 15.5 3zM12 4.5c0-.28.22-.5.5-.5h3c.28 0 .5.22.5.5v3a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5zM3 12.5A1.5 1.5 0 0 1 4.5 11h3A1.5 1.5 0 0 1 9 12.5v3A1.5 1.5 0 0 1 7.5 17h-3A1.5 1.5 0 0 1 3 15.5zm1.5-.5a.5.5 0 0 0-.5.5v3c0 .28.22.5.5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zm8-1a1.5 1.5 0 0 0-1.5 1.5v3a1.5 1.5 0 0 0 1.5 1.5h3a1.5 1.5 0 0 0 1.5-1.5v-3a1.5 1.5 0 0 0-1.5-1.5zm-.5 1.5c0-.28.22-.5.5-.5h3c.28 0 .5.22.5.5v3a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5z";
+    public const string Close = "M4.15 4.15a.5.5 0 0 1 .7 0L10 9.29l5.15-5.14a.5.5 0 0 1 .7.7L10.71 10l5.14 5.15a.5.5 0 0 1-.7.7L10 10.71l-5.15 5.14a.5.5 0 0 1-.7-.7L9.29 10 4.15 4.85a.5.5 0 0 1 0-.7";
+    public const string Pin = "M13.3 2.3a1 1 0 0 1 1.4 0l3 3a1 1 0 0 1 0 1.4L14.6 9.8l.7 3.5a.5.5 0 0 1-.14.45l-1.5 1.5a.5.5 0 0 1-.7 0L9.5 11.7l-5.65 5.65a.5.5 0 0 1-.7-.7L8.8 11 5.35 7.56a.5.5 0 0 1 0-.7l1.5-1.5a.5.5 0 0 1 .45-.14l3.5.7zm.7.7L10.9 6.1a.5.5 0 0 1-.45.14l-3.36-.67-.99.99 7.33 7.33.99-.99-.67-3.36a.5.5 0 0 1 .14-.45L17 5.7z";
+    public const string PinFill = "M13.3 2.3a1 1 0 0 1 1.4 0l3 3a1 1 0 0 1 0 1.4L14.6 9.8l.7 3.5a.5.5 0 0 1-.14.45l-1.5 1.5a.5.5 0 0 1-.7 0L9.5 11.7l-5.65 5.65a.5.5 0 0 1-.7-.7L8.8 11 5.35 7.56a.5.5 0 0 1 0-.7l1.5-1.5a.5.5 0 0 1 .45-.14l3.5.7z";
+    public const string Move = "M3 7.5a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13a.5.5 0 0 1-.5-.5m0 5a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 0 1h-13a.5.5 0 0 1-.5-.5";
     public const string Bolt = "M11 2 5 11h4l-1 7 6-9h-4z";
 }
 
@@ -2984,7 +2991,9 @@ class Popup : Form
     readonly Tween fade;
     readonly Font big = Ui.Font(14, true), body = Ui.Font(13, false), small = Ui.Font(12, false), tiny = Ui.Font(11, false), number = Ui.Font(14, false);
     Font lyricFont, lyricNow;
-    public Action Opened;
+    public Action Opened, OpenSettings;
+    bool pinned, moving;
+    Point grab;
 
     public Popup()
     {
@@ -2998,7 +3007,7 @@ class Popup : Form
         Opacity = 0.01;
         ClientSize = new Size(Ui.S(352), Ui.S(64));
         fade = new Tween(0, 150, delegate(float t) { Opacity = Math.Max(0.01, t); Place(t); });
-        fade.Done = delegate { if (fade.Value == 0) { Hide(); Media.Fast = false; devicesOpen = appsOpen = false; } };
+        fade.Done = delegate { if (fade.Value == 0) { Hide(); Media.Fast = false; devicesOpen = appsOpen = false; pinned = false; } };
         tick.Interval = 200;
         tick.Tick += delegate { Tick(); };
         Fonts();
@@ -3049,8 +3058,15 @@ class Popup : Form
     public void Close2() { fade.To(0); }
     void Place(float t)
     {
+        if (moving) return;
+        if (Settings.Place == 6 && Settings.CustomX != -1)
+        {
+            Rectangle s = Screen.FromPoint(new Point(Settings.CustomX, Settings.CustomY)).WorkingArea;
+            Location = new Point(Math.Max(s.Left, Math.Min(s.Right - Width, Settings.CustomX)), Math.Max(s.Top, Math.Min(s.Bottom - Height, Settings.CustomY - Ui.S(12 * (1 - t)))));
+            return;
+        }
         Rectangle a = Screen.PrimaryScreen.WorkingArea;
-        int m = Ui.S(16), p = Settings.Place, x, y, slide = Ui.S(12 * (1 - t));
+        int m = Ui.S(16), p = Settings.Place == 6 ? 0 : Settings.Place, x, y, slide = Ui.S(12 * (1 - t));
         x = p % 3 == 0 ? a.Left + m : p % 3 == 1 ? a.Left + (a.Width - Width) / 2 : a.Right - Width - m;
         y = p < 3 ? a.Top + m - slide : a.Bottom - Height - m + slide;
         Location = new Point(x, y);
@@ -3060,7 +3076,7 @@ class Popup : Form
         int h = Layout(null);
         if (h != ClientSize.Height)
         {
-            bool bottom = Settings.Place >= 3;
+            bool bottom = Settings.Place >= 3 && Settings.Place < 6;
             ClientSize = new Size(Ui.S(352), h);
             if (bottom || Visible) Place(fade.Value);
         }
@@ -3078,7 +3094,7 @@ class Popup : Form
             Measure();
         }
         Invalidate();
-        bool busy = inside || drag != null;
+        bool busy = inside || drag != null || pinned || moving;
         if (busy) hideAt = Math.Max(hideAt, Environment.TickCount + 1200);
         if (!busy && unchecked(Environment.TickCount - hideAt) > 0 && fade.Value == 1) fade.To(0);
     }
@@ -3097,6 +3113,7 @@ class Popup : Form
         hits.Clear();
         sliders.Clear();
         int w = Ui.S(352), p = Ui.S(16), y = Ui.S(8);
+        if (kind != Kinds.Note && Settings.TopBar) y = Bar(g, w);
         if (kind == Kinds.Brightness)
         {
             y = Row(g, y, Icons.Sun, "bright", Bright.Level / 100f, Bright.Level.ToString(), null);
@@ -3165,6 +3182,29 @@ class Popup : Form
         }
         if (song != null && !(Meeting.On && Settings.HideInMeetings)) y = Card(g, y + Ui.S(2), w);
         return y + Ui.S(8);
+    }
+    // The bar along the top: settings and position on the left, a handle to drag it by, pin and close on the right.
+    int Bar(Graphics g, int w)
+    {
+        int h = Ui.S(38), b = Ui.S(34), y = Ui.S(3);
+        hits.Add(new Hit(new Rectangle(0, 0, w, h), "bar"));
+        TopButton(g, new Rectangle(Ui.S(6), y, b, b), "set", Icons.Settings, Ui.Muted);
+        TopButton(g, new Rectangle(Ui.S(6) + b, y, b, b), "align", Icons.Width, Ui.Muted);
+        TopButton(g, new Rectangle(w - Ui.S(6) - b, y, b, b), "close", Icons2.Close, Ui.Muted);
+        TopButton(g, new Rectangle(w - Ui.S(6) - b * 2, y, b, b), "pin", pinned ? Icons2.PinFill : Icons2.Pin, pinned ? Accent : Ui.Muted);
+        if (g != null)
+        {
+            Icons.Draw(g, Icons2.Move, over == "bar" || moving ? Ui.Muted : Ui.Track, w / 2f, y + b / 2f, Ui.S(18));
+            using (SolidBrush line = new SolidBrush(Ui.Border)) g.FillRectangle(line, 0, h, w, Math.Max(1, Ui.S(1)));
+        }
+        return h + Ui.S(4);
+    }
+    void TopButton(Graphics g, Rectangle r, string id, string icon, Color c)
+    {
+        hits.Add(new Hit(r, id));
+        if (g == null) return;
+        if (over == id) Ui.Fill(g, Ui.Hover, r.X + Ui.S(2), r.Y + Ui.S(2), r.Width - Ui.S(4), r.Height - Ui.S(4), Ui.S(8));
+        Icons.Draw(g, icon, c, r.X + r.Width / 2f, r.Y + r.Height / 2f, Ui.S(16));
     }
     static void Arrow(Graphics g, float cx, float cy, bool open)
     {
@@ -3358,19 +3398,28 @@ class Popup : Form
     protected override void OnMouseMove(MouseEventArgs e)
     {
         inside = true;
+        if (moving) { Point c = Cursor.Position; Location = new Point(c.X - grab.X, c.Y - grab.Y); return; }
         if (drag != null) { Slide(drag, e.X); return; }
         string o = At(e.Location);
         if (o == "words-box") o = null;
-        if (o != over) { over = o; Cursor = o != null && !o.StartsWith("line") ? Cursors.Hand : (o != null && lyrics != null && lyrics.Timed ? Cursors.Hand : Cursors.Default); Invalidate(); }
+        if (o != over) { over = o; Cursor = o == "bar" ? Cursors.SizeAll : o != null && !o.StartsWith("line") ? Cursors.Hand : (o != null && lyrics != null && lyrics.Timed ? Cursors.Hand : Cursors.Default); Invalidate(); }
     }
     protected override void OnMouseDown(MouseEventArgs e)
     {
         if (e.Button != MouseButtons.Left) return;
         down = At(e.Location);
+        if (down == "bar") { moving = true; grab = e.Location; Capture = true; Cursor = Cursors.SizeAll; return; }
         if (down != null && sliders.ContainsKey(down)) { drag = down; Capture = true; Slide(drag, e.X); }
     }
     protected override void OnMouseUp(MouseEventArgs e)
     {
+        if (moving)
+        {
+            moving = false; Capture = false; Cursor = Cursors.Default;
+            Settings.Place = 6; Settings.CustomX = Left; Settings.CustomY = Top;   // stays where you put it
+            Settings.Save();
+            return;
+        }
         if (drag != null)
         {
             if (drag == "seek" && song != null) { Rectangle r = sliders["seek"]; Media.Seek(song, TimeSpan.FromSeconds(song.Length.TotalSeconds * Frac(r, e.X))); }
@@ -3395,6 +3444,22 @@ class Popup : Form
     void Click2(string id)
     {
         hideAt = Environment.TickCount + Settings.Timeout;
+        if (id == "set") { if (OpenSettings != null) OpenSettings(); return; }
+        if (id == "close") { pinned = false; fade.To(0); return; }
+        if (id == "pin") { pinned = !pinned; Invalidate(); return; }
+        if (id == "align")
+        {
+            FlyMenu m = new FlyMenu();
+            for (int i = 0; i < Settings.PlaceNames.Length; i++)
+            {
+                int n = i;
+                if (n == 6 && Settings.CustomX == -1) continue;
+                ToolStripMenuItem item = m.Add(Settings.PlaceNames[i], Icons.Width, delegate { Settings.Place = n; Settings.Save(); Place(1); });
+                item.Checked = i == Settings.Place;
+            }
+            m.Show(this, new Point(Ui.S(40), Ui.S(38)));
+            return;
+        }
         if (id == "mute") Sound.Muted = !Sound.Muted;
         else if (id == "devices") { devicesOpen = !devicesOpen; appsOpen = false; if (devicesOpen) devices = Sound.Outputs(); }
         else if (id == "apps") { appsOpen = !appsOpen; devicesOpen = false; if (appsOpen) apps = Sound.Apps(); }
@@ -3581,6 +3646,7 @@ class SettingsForm : Form
                 T(Icons.Power, "Plugging in and unplugging the charger", Settings.Battery, delegate(bool b) { Settings.Battery = b; }),
                 T(Icons.MicOff, "Muting and unmuting the microphone", Settings.MicPopup, delegate(bool b) { Settings.MicPopup = b; })),
             Titled("How they look", place, time,
+                T(Icons.Settings, "Bar along the top (settings, move, pin, close)", Settings.TopBar, delegate(bool b) { Settings.TopBar = b; }),
                 T(Icons.Video, "Don't show over full-screen games and videos", Settings.HideFullScreen, delegate(bool b) { Settings.HideFullScreen = b; }),
                 T(Icons.Keyboard, "Ctrl + Alt + M shows the pop-up", Settings.Shortcut, delegate(bool b) { Settings.Shortcut = b; }))));
         Add(new PageView(Icons.Play, "Music",
@@ -3892,6 +3958,7 @@ class App
         Bright.Start();
         window = new SettingsForm();
         window.Icon = Ui.LogoIcon(32);
+        popup.OpenSettings = delegate { ShowWindow(); };
         window.ShowPopup = delegate { Show(Popup.Kinds.Volume, true); };
         window.Changed = delegate { WindowsPopup.Hide = Settings.Volume || Settings.Brightness; Hotkeys(); popup.Refresh2(); };
 
