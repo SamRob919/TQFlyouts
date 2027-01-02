@@ -3401,7 +3401,7 @@ class Popup : Form
             int n;
             seen[name] = seen.TryGetValue(name, out n) ? n + 1 : 1;
             if (seen[name] > 1) name += " " + seen[name];
-            int tw = Math.Min(Ui.S(130), TextRenderer.MeasureText(name, tiny).Width + Ui.S(22));
+            int tw = Math.Min(Ui.S(130), TextRenderer.MeasureText(name, tiny).Width + Ui.S(26));
             if (x + tw > w - Ui.S(10)) break;
             Rectangle r = new Rectangle(x, y + Ui.S(2), tw, h - Ui.S(4));
             bool on = song != null && tabs[i].AppId == song.AppId;
@@ -3410,7 +3410,7 @@ class Popup : Form
             {
                 Ui.Fill(g, on ? Ui.Mix(Ui.Card, Accent, 0.25f) : over == "tab:" + i ? Ui.Hover : Ui.Back, r.X, r.Y, r.Width, r.Height, r.Height / 2f);
                 if (tabs[i].Playing) using (SolidBrush b = new SolidBrush(on ? Accent : Ui.Muted)) g.FillEllipse(b, r.X + Ui.S(9), r.Y + r.Height / 2f - Ui.S(2.5), Ui.S(5), Ui.S(5));
-                Ui.Write(g, name, tiny, on ? Ui.Text : Ui.Muted, new Rectangle(r.X + Ui.S(16), r.Y, r.Width - Ui.S(20), r.Height), TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+                Ui.Write(g, name, tiny, on ? Ui.Text : Ui.Muted, new Rectangle(r.X + Ui.S(19), r.Y, r.Width - Ui.S(23), r.Height), TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
             }
             x += tw + Ui.S(6);
         }
